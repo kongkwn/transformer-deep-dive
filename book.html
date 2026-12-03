@@ -1,0 +1,924 @@
+<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Transformer 结构通读</title><style>
+:root { --ink:#1f2933; --mut:#6b7785; --line:#e3e8ee; --acc:#2f6df6; }
+* { box-sizing:border-box; }
+body { margin:0; background:#fbfcfd; color:var(--ink);
+  font-family:MiSans,"Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:15.5px; line-height:1.78; -webkit-font-smoothing:antialiased; }
+.shell { display:flex; align-items:flex-start; }
+aside { width:266px; flex:0 0 266px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  border-right:1px solid var(--line); background:#fff; padding:26px 18px 60px; }
+aside .brand { font-size:13px; letter-spacing:.08em; color:var(--mut); text-transform:uppercase; }
+aside .brand b { display:block; font-size:17px; color:var(--ink); letter-spacing:0; margin-top:4px; }
+aside a { display:block; color:var(--mut); text-decoration:none; font-size:13.5px;
+  padding:3px 8px; border-radius:5px; border-left:2px solid transparent; }
+aside a:hover { color:var(--acc); background:#f3f7ff; }
+aside a.lv1 { color:var(--ink); font-weight:600; margin-top:14px; font-size:14px; }
+aside a.lv2 { padding-left:16px; font-size:12.8px; line-height:1.5; }
+main { flex:1; min-width:0; max-width:900px; padding:36px 44px 140px; }
+h1 { font-size:30px; line-height:1.35; margin:64px 0 8px; letter-spacing:-.01em; }
+h1.doctitle { font-size:36px; margin:10px 0 14px; }
+h1:first-child { margin-top:0; }
+h2 { font-size:21px; margin:38px 0 10px; padding-top:6px; letter-spacing:-.005em; }
+h3 { font-size:16.5px; margin:26px 0 8px; color:#2c3a47; }
+h2.lead { background:#f1f6ff; border:1px solid #d8e4fb; border-radius:9px;
+  padding:8px 14px; font-size:17px; margin-top:30px; }
+h2.sec { border-top:1px solid var(--line); padding-top:26px; }
+p { margin:11px 0; }
+b, strong { font-weight:600; }
+a { color:var(--acc); text-decoration:none; border-bottom:1px solid #c9dbfb; }
+code { background:#eff2f6; border-radius:4px; padding:1px 5px; font-size:13.2px;
+  font-family:"Cascadia Mono",Consolas,"SF Mono",monospace; }
+pre { background:#f6f8fa; border:1px solid var(--line); border-radius:8px;
+  padding:13px 15px; overflow-x:auto; margin:14px 0; }
+pre code { background:none; padding:0; font-size:12.6px; line-height:1.62; }
+ul, ol { margin:11px 0; padding-left:24px; }
+li { margin:5px 0; }
+hr { border:none; border-top:1px solid var(--line); margin:34px 0; }
+blockquote { margin:16px 0; padding:10px 16px; border-left:3px solid #c9dbfb;
+  background:#f7faff; color:#3d4b59; }
+blockquote p { margin:4px 0; }
+.tw { overflow-x:auto; margin:16px 0; }
+table { border-collapse:collapse; width:100%; font-size:13.6px; }
+th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+td:first-child { white-space:nowrap; }
+th { background:#f4f7fa; font-weight:600; }
+tbody tr:nth-child(even) { background:#fbfcfd; }
+figure { margin:22px 0 26px; }
+figure svg { display:block; background:#fff; border:1px solid var(--line); border-radius:10px; }
+figcaption { font-size:12.8px; color:var(--mut); line-height:1.65; margin-top:9px; padding-left:2px; }
+.kicker { font-size:12.5px; letter-spacing:.12em; color:var(--acc); font-weight:600; }
+.lead-p { font-size:16.5px; color:#3a4753; }
+.startbox { background:#f2f8f4; border:1px solid #cfe8db; border-radius:11px;
+  padding:16px 18px 6px; margin:24px 0; }
+.startbox .sb-title { font-size:15px; font-weight:600; color:#0d6b4f; margin-bottom:4px; }
+.startbox pre { background:#fff; margin:10px 0 12px; }
+.paths { display:flex; gap:14px; margin:22px 0 8px; flex-wrap:wrap; }
+.path { flex:1 1 240px; border:1px solid var(--line); border-radius:10px; padding:13px 15px; background:#fff; }
+.path .p-h { font-weight:600; font-size:14.5px; margin-bottom:6px; }
+.path .p-h span { float:right; font-weight:400; font-size:12px; color:var(--acc);
+  background:#f1f6ff; padding:1px 8px; border-radius:20px; }
+.path p { font-size:13.6px; color:#44515e; margin:0; }
+.tip { background:#fffaf0; border:1px solid #f0e0c2; border-radius:10px;
+  padding:12px 16px; margin:22px 0; font-size:14px; color:#5b4a2c; }
+.hero h2.sec:first-of-type { margin-top:40px; }
+@media (max-width: 900px) {
+  aside { display:none; }
+  main { padding:24px 20px 100px; }
+  h1.doctitle { font-size:28px; }
+  .paths { flex-direction:column; }
+}
+</style></head><body><div class='shell'><aside><div class='brand'>Transformer 通读<b>八篇 + 一套实现</b></div><a class='lv1' href='#start'>从这里开始</a><a class='lv1' href='#00-s1'>00 手推一遍注意力</a><a class='lv2' href='#00-s2'>结论先行</a><a class='lv2' href='#00-s3'>0. 为什么选这么小的规模</a><a class='lv2' href='#00-s4'>1. 第一步：Q / K / V 从哪来</a><a class='lv2' href='#00-s5'>2. 第二步：打分 S = Q·Kᵀ</a><a class='lv2' href='#00-s6'>3. 第三步：缩放，除以 √d_k</a><a class='lv2' href='#00-s7'>4. 第四步：Softmax，逐行归一化</a><a class='lv2' href='#00-s8'>5. 第五步：加权求和 O = A·V</a><a class='lv2' href='#00-s9'>6. 和真实实现对齐</a><a class='lv2' href='#00-s10'>7. 反例：忘了除以 √d_k</a><a class='lv2' href='#00-s11'>8. 三个可以自己动手的变体</a><a class='lv2' href='#00-s12'>本篇的可执行部分</a><a class='lv1' href='#01-s1'>01 注意力的数学</a><a class='lv2' href='#01-s2'>结论先行</a><a class='lv2' href='#01-s3'>1. 为什么需要三套投影</a><a class='lv2' href='#01-s4'>2. 缩放：为什么是 √d_k</a><a class='lv2' href='#01-s8'>3. softmax 的雅可比</a><a class='lv2' href='#01-s13'>4. 反向传播逐项对照</a><a class='lv2' href='#01-s14'>5. 一个能手算的例子</a><a class='lv2' href='#01-s15'>6. 复杂度，以及它什么时候真的成为问题</a><a class='lv2' href='#01-s16'>7. 三个常见误解</a><a class='lv2' href='#01-s17'>本篇的可执行部分</a><a class='lv1' href='#02-s1'>02 多头与维度账本</a><a class='lv2' href='#02-s2'>结论先行</a><a class='lv2' href='#02-s3'>1. 完整维度账本</a><a class='lv2' href='#02-s4'>2. 为什么必须先 reshape 再 transpose</a><a class='lv2' href='#02-s5'>3. 参数量：为什么与 h 无关</a><a class='lv2' href='#02-s6'>4. 为什么是 d_k = d/h</a><a class='lv2' href='#02-s7'>5. 多头到底学到了什么</a><a class='lv2' href='#02-s8'>6. 代码里的关键几行</a><a class='lv2' href='#02-s9'>7. 三个实现陷阱</a><a class='lv2' href='#02-s10'>本篇的可执行部分</a><a class='lv1' href='#03-s1'>03 位置编码与顺序</a><a class='lv2' href='#03-s2'>结论先行</a><a class='lv2' href='#03-s3'>1. 置换等变性：一个可以证明的事实</a><a class='lv2' href='#03-s6'>2. 正弦编码的定义</a><a class='lv2' href='#03-s7'>3. 为什么这样能表达相对位置</a><a class='lv2' href='#03-s9'>4. 为什么频率是几何级数</a><a class='lv2' href='#03-s10'>5. 和其他方案对比</a><a class='lv2' href='#03-s12'>6. 实现要点</a><a class='lv2' href='#03-s13'>7. 本篇的边界</a><a class='lv2' href='#03-s14'>本篇的可执行部分</a><a class='lv1' href='#04-s1'>04 残差与层归一化</a><a class='lv2' href='#04-s2'>结论先行</a><a class='lv2' href='#04-s3'>1. 残差到底解决了什么</a><a class='lv2' href='#04-s5'>2. LayerNorm 的公式与雅可比</a><a class='lv2' href='#04-s10'>3. Pre-LN 与 Post-LN</a><a class='lv2' href='#04-s14'>4. RMSNorm：去掉减均值</a><a class='lv2' href='#04-s15'>5. 初始化：和方差累积对抗</a><a class='lv2' href='#04-s16'>6. 代码对照</a><a class='lv2' href='#04-s17'>7. 常见误解</a><a class='lv2' href='#04-s18'>本篇的可执行部分</a><a class='lv1' href='#05-s1'>05 掩码与解码器</a><a class='lv2' href='#05-s2'>结论先行</a><a class='lv2' href='#05-s3'>1. 为什么需要掩码</a><a class='lv2' href='#05-s4'>2. 三种掩码</a><a class='lv2' href='#05-s5'>3. 为什么必须是 -inf，不能是 0</a><a class='lv2' href='#05-s7'>4. NaN 陷阱</a><a class='lv2' href='#05-s10'>5. 形状与广播</a><a class='lv2' href='#05-s12'>6. Label shift：输入和输出错开一位</a><a class='lv2' href='#05-s13'>7. 训练与推理的差异</a><a class='lv2' href='#05-s14'>8. 代码对照</a><a class='lv2' href='#05-s15'>本篇的可执行部分</a><a class='lv1' href='#06-s1'>06 踩坑清单</a><a class='lv2' href='#06-s2'>坑 1：`0 * -inf = nan`</a><a class='lv2' href='#06-s3'>坑 2：`a, _ = attn.forward(...)` —— 最贵的那个</a><a class='lv2' href='#06-s4'>坑 3：自注意力丢了一半梯度</a><a class='lv2' href='#06-s5'>坑 4：因果掩码的形状传错</a><a class='lv2' href='#06-s6'>坑 5：梯度校验判据把噪声当错误</a><a class='lv2' href='#06-s7'>附：一个不是 bug 的&quot;bug&quot;</a><a class='lv2' href='#06-s8'>自查清单</a><a class='lv2' href='#06-s9'>这次实现的实际结果</a><a class='lv1' href='#07-s1'>07 大模型技术路线</a><a class='lv2' href='#07-s2'>结论先行</a><a class='lv2' href='#07-s3'>1. 五个旋钮：把你学的五章对上号</a><a class='lv2' href='#07-s4'>2. 时间线：三代人的三个问题</a><a class='lv2' href='#07-s5'>3. 四条路线，各自改了什么</a><a class='lv2' href='#07-s10'>4. 一张表看清差异</a><a class='lv2' href='#07-s11'>5. 碎片时间里怎么过（20 分钟够）</a><a class='lv2' href='#07-s12'>6. 本篇的边界</a></aside><main>
+<section class="hero" id="start">
+  <div class="kicker">从零实现 · 全部结论有实测数字</div>
+  <h1 class="doctitle">Transformer 结构通读</h1>
+  <p class="lead-p">这一页是完整的：五个部件（编码器-解码器、自注意力、多头、位置编码、残差与 LayerNorm）
+     的<b>结论</b>、<b>推导</b>、<b>图</b>和<b>可跑的命令</b>都在同一页里，从上往下读就能走完。
+     配套代码是 450 行纯 numpy，不依赖任何框架。</p>
+
+  <div class="startbox">
+    <div class="sb-title">如果只做一件事：先跑通这三条命令（10 分钟）</div>
+    <pre><code>cd D:/Works/Workspaces/transformer-deep-dive/code
+python check_grad.py      # 应该输出 9 个模块全部 OK
+python demo_attention.py  # 看真实数字：注意力矩阵、掩码、缩放实验
+python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code></pre>
+    <p>为什么先跑代码：Transformer 的难点几乎全在<b>形状</b>和<b>广播</b>上，不在概念上。
+       看到 <code>check_grad.py</code> 打出 9 行 OK，你手上就有了一个「基准物」——
+       后面任何一个公式看不懂，都可以去 <code>tf_numpy.py</code> 里找到它对应的那三行。</p>
+  </div>
+
+  <div class="paths">
+    <div class="path">
+      <div class="p-h">路径 A · 只想看懂结构<span>2 小时</span></div>
+      <p>第 0 章通读（手推一遍，别跳）+ 第 3、4 章的「结论先行」+ 本篇所有图，代码块全部跳过。
+         重点记住：数据怎么流、形状怎么变、每个部件去掉会坏在哪。</p>
+    </div>
+    <div class="path">
+      <div class="p-h">路径 B · 要能自己实现<span>1 天</span></div>
+      <p>第 0 → 1 → 2 → 5 章按顺序读，然后合上讲义，从零写 200 行，
+         用 <code>check_grad.py</code> 的中心差分验自己写的那份。对不上就是维度或掩码错了。</p>
+    </div>
+    <div class="path">
+      <div class="p-h">路径 C · 要能改模型<span>3 天</span></div>
+      <p>全部读完，然后做三个消融：删掉位置编码、把 Pre-LN 换成 Post-LN、把掩码从 −∞ 改成 0。
+         看 loss 怎么坏——这是把「知道」变成「懂」的唯一路径。最后读第 07 章，把结构知识挂到大模型路线上。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">先看全景：一条数据流，五个部件</h2>
+  <p>不要按论文目录读。按<b>数据流</b>读：一个 batch 的 token id 进来，先变成向量，加上位置信息，
+     过 N 层编码器；解码器每层看自己、再看编码器，最后投影到词表。整条链上只有两处做了「跨位置的信息交换」：
+     自注意力和交叉注意力。其余全是逐位置的计算。</p>
+  <figure><svg viewBox="0 0 800 352" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="150" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">编码器 × N</text><text x="465" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">解码器 × N</text><rect x="55" y="40" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="60.32" text-anchor="middle" font-size="12" fill="#1f2933">多头自注意力</text><rect x="55" y="82" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="102.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="55" y="124" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="144.32" text-anchor="middle" font-size="12" fill="#1f2933">前馈 FFN</text><rect x="55" y="166" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="186.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="40" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="60.32" text-anchor="middle" font-size="12" fill="#1f2933">掩码自注意力</text><rect x="360" y="82" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="102.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="124" width="210" height="32" rx="7" fill="#fff5e6" stroke="#f0d5a8" stroke-width="1.2"/><text x="465" y="144.32" text-anchor="middle" font-size="12" fill="#1f2933">交叉注意力  K,V←编码器</text><rect x="360" y="166" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="186.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="208" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="228.32" text-anchor="middle" font-size="12" fill="#1f2933">前馈 FFN</text><rect x="360" y="250" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="270.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><path d="M 252 56 V 184" fill="none" stroke="#2f6df6" stroke-width="1.3"/><line x1="252" y1="140" x2="354" y2="140" stroke="#2f6df6" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/><text x="303" y="130" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">K, V</text><line x1="572" y1="140" x2="634" y2="140" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><rect x="636" y="124" width="126" height="30" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="699" y="143.32" text-anchor="middle" font-size="12" fill="#1f2933">Linear</text><rect x="636" y="162" width="126" height="30" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="699" y="181.32" text-anchor="middle" font-size="12" fill="#1f2933">Softmax</text><line x1="699" y1="156" x2="699" y2="160" stroke="#6b7785" stroke-width="1"/><text x="699" y="212" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">P(y_t)</text><line x1="150" y1="316" x2="150" y2="200" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><line x1="465" y1="316" x2="465" y2="284" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><text x="160" y="300" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">+ 位置编码</text><text x="475" y="300" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">+ 位置编码</text><text x="150" y="336" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">源序列 X  (B, n, d)</text><text x="465" y="336" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">目标序列 Y（右移一位）</text></svg><figcaption>数据只朝一个方向流动：编码器把源序列压成 (B,n,d) 的上下文化表示；解码器每层先看自己（掩码自注意力），再通过交叉注意力去编码器输出里取信息（Q 来自解码器，K/V 来自编码器），最后接 Linear+Softmax 出词表概率。</figcaption></figure>
+  <p>这张图里，真正需要你记住的只有三条线：编码器内部是<b>自注意力 → FFN</b>；解码器多一条<b>交叉注意力</b>，
+     它的 Q 来自解码器自己、K/V 来自编码器；解码器的自注意力被<b>掩码</b>遮掉右侧，因为训练时不能看未来。</p>
+
+  <h2 class="sec">跑通之后长什么样</h2>
+  <figure><svg viewBox="0 0 800 270" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><line x1="78" y1="50" x2="720" y2="50" stroke="#eef1f5"/><text x="66" y="54" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">3</text><line x1="78" y1="76.0713" x2="720" y2="76.0713" stroke="#eef1f5"/><text x="66" y="80.0713" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">1</text><line x1="78" y1="130.714" x2="720" y2="130.714" stroke="#eef1f5"/><text x="66" y="134.714" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.1</text><line x1="78" y1="185.357" x2="720" y2="185.357" stroke="#eef1f5"/><text x="66" y="189.357" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.01</text><line x1="78" y1="240" x2="720" y2="240" stroke="#eef1f5"/><text x="66" y="244" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.001</text><text x="78" y="260" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">1</text><text x="236.895" y="260" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">100</text><text x="397.395" y="260" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">200</text><text x="557.895" y="260" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">300</text><text x="718.395" y="260" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">400</text><polyline points="78,53.9236 81.21,56.1084 84.42,57.8627 87.63,59.0308 90.84,59.47 94.05,59.8022 97.26,60.0977 100.47,60.0961 103.68,60.2035 106.89,60.5554 110.1,60.4275 113.31,60.7219 116.52,60.6548 119.73,60.8919 122.94,61.0933 126.15,61.3207 129.36,61.5883 132.57,61.9197 135.78,62.5 138.99,63.3929 142.2,64.4755 145.41,65.6473 148.62,66.2596 151.83,66.5248 155.04,66.2788 158.25,66.2952 161.46,66.3397 164.67,66.3817 167.88,66.5167 171.09,66.5226 174.3,66.5635 177.51,66.4368 180.72,66.5535 183.93,66.707 187.14,66.6419 190.35,66.721 193.56,66.6609 196.77,66.608 199.98,66.7723 203.19,66.8123 206.4,66.7919 209.61,66.8446 212.82,67.0721 216.03,67.0322 219.24,67.0728 222.45,67.0093 225.66,67.1625 228.87,67.2212 232.08,67.2889 235.29,67.3996 238.5,67.5721 241.71,67.865 244.92,67.773 248.13,67.9101 251.34,67.6482 254.55,67.1917 257.76,67.8801 260.97,68.3305 264.18,68.2561 267.39,69.0962 270.6,68.9674 273.81,68.7444 277.02,68.2028 280.23,69.1157 283.44,68.9043 286.65,69.0798 289.86,69.0943 293.07,69.5661 296.28,69.8851 299.49,69.9912 302.7,70.0797 305.91,70.5161 309.12,70.1823 312.33,70.1846 315.54,71.1816 318.75,71.0558 321.96,71.9209 325.17,71.1297 328.38,73.2052 331.59,72.6584 334.8,73.4679 338.01,73.4638 341.22,74.9018 344.43,74.6794 347.64,75.2905 350.85,77.0778 354.06,77.0981 357.27,79.9262 360.48,82.1518 363.69,80.8675 366.9,84.051 370.11,87.4695 373.32,93.2515 376.53,95.7168 379.74,95.837 382.95,79.5639 386.16,83.5868 389.37,73.7427 392.58,73.255 395.79,77.9453 399,78.8434 402.21,84.3939 405.42,91.3499 408.63,95.8532 411.84,106.612 415.05,108.603 418.26,119.832 421.47,124.244 424.68,127.693 427.89,134.913 431.1,148.787 434.31,149.914 437.52,160.462 440.73,163.909 443.94,166.057 447.15,145.806 450.36,149.408 453.57,179.631 456.78,180.262 459.99,132.831 463.2,111.72 466.41,114.964 469.62,103.604 472.83,121.516 476.04,159.147 479.25,137.889 482.46,138.722 485.67,164.084 488.88,132.304 492.09,164.239 495.3,120.809 498.51,101.006 501.72,168.49 504.93,105.571 508.14,168.174 511.35,144.966 514.56,170.654 517.77,130.819 520.98,177.391 524.19,158.728 527.4,180.386 530.61,158.378 533.82,161.527 537.03,182.574 540.24,164.198 543.45,183.866 546.66,196.549 549.87,200.982 553.08,196.049 556.29,194.039 559.5,194.471 562.71,200.909 565.92,205.094 569.13,203.512 572.34,209.16 575.55,209.408 578.76,209.387 581.97,209.822 585.18,209.63 588.39,214.338 591.6,214.767 594.81,214.226 598.02,213.785 601.23,214.956 604.44,216.564 607.65,217.001 610.86,217.012 614.07,218.123 617.28,218.864 620.49,217.96 623.7,219.694 626.91,217.812 630.12,219.26 633.33,218.742 636.54,218.446 639.75,220.45 642.96,220.254 646.17,221.307 649.38,221.846 652.59,221.85 655.8,222.544 659.01,221.962 662.22,223.876 665.43,223.972 668.64,224.163 671.85,223.019 675.06,223.976 678.27,224.332 681.48,224.019 684.69,223.963 687.9,224.155 691.11,225.71 694.32,225.347 697.53,225.857 700.74,226.282 703.95,226.692 707.16,227.625 710.37,226.698 713.58,227.621 716.79,227.882" fill="none" stroke="#2f6df6" stroke-width="1.8"/><text x="66" y="34" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">loss（对数轴）</text><text x="399" y="284" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">训练步数</text><text x="413.445" y="62.0713" text-anchor="middle" font-size="11" fill="#b8690a" font-weight="normal">200 步左右开始陡降：交叉注意力对上位了</text><text x="606.045" y="187.102" text-anchor="middle" font-size="11" fill="#0f9d76" font-weight="normal">400 步：0.0016</text></svg><figcaption>400 步、纯 numpy、7 秒。loss 长期卡在 1.4 附近是因为在学「什么时候开始反转」，一旦交叉注意力找到对齐关系就陡降——这条曲线本身就是整栈联通的最好证据。</figcaption></figure>
+  <p>这条曲线值得看两遍。前 200 步 loss 卡在 1.4 附近几乎不动，很多人在这里就放弃了；
+     实际上模型在学「什么时候开始反转」，交叉注意力一旦找到源序列和目标序列的对齐关系，loss 会陡然下降。
+     如果这条曲线一直平着，几乎可以断定是掩码写反或者交叉注意力接错了。</p>
+  <p>中间 200–300 步那几次尖峰会吓人，那是学习率 3e-3 偏大导致的抖动，Adam 自己会把它拉回来；
+     这不是 bug，也不是「训练失败」的信号。判断训练是否正常，看的是<b>趋势</b>和<b>末段均值</b>，不是某一步的尖峰。</p>
+
+  <div class="tip">
+    <b>读法建议</b>：每章开头的「结论先行」是压缩过的，第一遍读不懂很正常，先往下看推导；
+    读完再回头，会发现那三句话就是全章。每章末尾的「本篇的可执行部分」给出对应的命令。<br>
+    只想先知道各家模型差在哪，可以直接跳到第 07 章，那一章不依赖前面任何一章。
+  </div>
+</section>
+<article class='chapter' id='ch00'><h1 id='00-s1'>00 手推一遍注意力</h1>
+<h2 id='00-s2' class='lead'>结论先行</h2>
+<ol><li>注意力没有&quot;魔法&quot;，它只有<strong>一次矩阵乘法、一次缩放、一次逐行归一化、再一次矩阵乘法</strong>。四步全都能在纸上算完。</li><li>手推的价值不在算出结果，而在发现两件事：<strong>同一个 X 乘三个不同的 W 会得到三个完全不同的向量</strong>；<strong>A 是不对称的</strong>，所以&quot;我关注你&quot;和&quot;你关注我&quot;是两回事。</li><li>所有数字都用 <code>code/hand_attn.py</code> 复算过，手算与 <code>tf_numpy</code> 实现的最大绝对差是 <strong>0.00e+00</strong>。</li></ol>
+<hr>
+<h2 id='00-s3'>0. 为什么选这么小的规模</h2>
+<p>用 3 个 token、d_model = d_k = 2、单头。所有参数都是小整数：</p>
+<pre><code>X  (3×2)        Wq (2×2)      Wk (2×2)      Wv (2×2)
+[1, 0]          [1, 1]        [1, 0]        [1, 1]
+[0, 1]          [0, 1]        [1, 1]        [1, 0]
+[1, 1]</code></pre>
+<p>行是 token，列是特征。三个 token 你可以想成&quot;我 / 爱 / 你&quot;，两个特征想成&quot;是否指人 / 是否表动作&quot;——但别太当真，这里只是为了数字好看。</p>
+<p>规模小到能口算，才是重点。真实的 d=4096 只是把这个过程重复很多遍，没有任何新东西。</p>
+<hr>
+<h2 id='00-s4'>1. 第一步：Q / K / V 从哪来</h2>
+<p>三个矩阵，三次独立的投影：</p>
+<pre><code>Q = X · Wq        K = X · Wk        V = X · Wv</code></pre>
+<p>逐元素算第一行，<code>x1 = [1, 0]</code>：</p>
+<pre><code>q1 = [1×1 + 0×0,  1×1 + 0×1] = [1, 1]
+k1 = [1×1 + 0×1,  1×0 + 0×1] = [1, 0]
+v1 = [1×1 + 0×1,  1×1 + 0×0] = [1, 1]</code></pre>
+<p>三个结果<strong>完全不同</strong>——尽管输入是同一个 <code>x1</code>。这就是&quot;三套投影&quot;最直白的样子。</p>
+<p>算完三行：</p>
+<pre><code>Q = [1, 1]      K = [1, 0]      V = [1, 1]
+    [0, 1]          [1, 1]          [1, 0]
+    [1, 2]          [2, 1]          [2, 1]</code></pre>
+<p><strong>这里要停下来想一秒</strong>：为什么不能直接用 X 自己？因为那样 Q = K，打分矩阵 <code>X·Xᵀ</code> 必然对称，等于规定&quot;A 对 B 的关注度&quot;必须等于&quot;B 对 A 的关注度&quot;。语言里这不成立。</p>
+<hr>
+<h2 id='00-s5'>2. 第二步：打分 S = Q·Kᵀ</h2>
+<p><code>S[i][j]</code> = 第 i 个 token 的 query 与第 j 个 token 的 key 的点积，含义是&quot;i 有多想从 j 那里取信息&quot;。</p>
+<pre><code>S_raw = Q · Kᵀ =
+        [1×1+1×0,  1×1+1×1,  1×2+1×1]     [1, 2, 3]
+        [0×1+1×0,  0×1+1×1,  0×2+1×1]  =  [0, 1, 1]
+        [1×1+2×0,  1×1+2×1,  1×2+2×1]     [1, 3, 4]</code></pre>
+<p>手算抽查 <code>S[0][2]</code>：<code>q1 = [1,1]</code> 与 <code>k3 = [2,1]</code> 的点积 = <code>1×2 + 1×1 = 3</code>。对上。</p>
+<p>注意这一步是 <code>Kᵀ</code>（转置），形状从 <code>(3,2)</code> 变 <code>(2,3)</code>，乘完得到 <code>(3,3)</code>——<strong>n×n 的分数矩阵就是这么来的，也是 O(n²) 的来源</strong>。</p>
+<hr>
+<h2 id='00-s6'>3. 第三步：缩放，除以 √d_k</h2>
+<p><code>d_k = 2</code>，所以除以 <code>√2 = 1.4142</code>：</p>
+<pre><code>S = S_raw / 1.4142 =
+    [0.707, 1.414, 2.121]
+    [0.000, 0.707, 0.707]
+    [0.707, 2.121, 2.828]</code></pre>
+<p>为什么除：<code>S_raw</code> 是 <code>d_k</code> 个乘积之和。假设每个分量均值 0、方差 1，那么和的方差是 <code>d_k</code>，标准差是 <code>√d_k</code>。也就是说<strong>分数的量级天然随维度增长</strong>，除以 <code>√d_k</code> 才能把它拉回 O(1)。</p>
+<p>在 d_k=2 时这一步像是可有可无（分数本来就是 1~4 这种小数字）。但 d_k=1024 时，分数会散布在 ±32 的范围里，<code>softmax</code> 直接饱和成 one-hot，梯度被压平。第 01 篇给出了实测：单层衰减 8 倍。</p>
+<hr>
+<h2 id='00-s7'>4. 第四步：Softmax，逐行归一化</h2>
+<figure><svg viewBox="0 0 800 330" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="181" y="40" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">缩放后的分数 S</text><text x="501" y="40" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">逐行 softmax 后的 A</text><text x="127" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t1</text><text x="181" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t2</text><text x="235" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t3</text><text x="86" y="111" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t1</text><text x="86" y="165" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t2</text><text x="86" y="219" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t3</text><text x="447" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t1</text><text x="501" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t2</text><text x="555" y="62" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">t3</text><text x="406" y="111" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t1</text><text x="406" y="165" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t2</text><text x="406" y="219" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">t3</text><rect x="100" y="80" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="127" y="111" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.707</text><rect x="154" y="80" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="181" y="111" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">1.414</text><rect x="208" y="80" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="235" y="111" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">2.121</text><rect x="100" y="134" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="127" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.000</text><rect x="154" y="134" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="181" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.707</text><rect x="208" y="134" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="235" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.707</text><rect x="100" y="188" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="127" y="219" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.707</text><rect x="154" y="188" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="181" y="219" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">2.121</text><rect x="208" y="188" width="54" height="54" fill="#ffffff" stroke="#dde3ea" stroke-width="2"/><text x="235" y="219" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">2.828</text><rect x="420" y="80" width="54" height="54" fill="rgb(219,230,253)" stroke="#ffffff" stroke-width="2"/><text x="447" y="111" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.140</text><rect x="474" y="80" width="54" height="54" fill="rgb(183,204,251)" stroke="#ffffff" stroke-width="2"/><text x="501" y="111" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.284</text><rect x="528" y="80" width="54" height="54" fill="rgb(109,152,248)" stroke="#ffffff" stroke-width="2"/><text x="555" y="111" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">0.576</text><rect x="420" y="134" width="54" height="54" fill="rgb(204,219,252)" stroke="#ffffff" stroke-width="2"/><text x="447" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.198</text><rect x="474" y="134" width="54" height="54" fill="rgb(153,183,250)" stroke="#ffffff" stroke-width="2"/><text x="501" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.401</text><rect x="528" y="134" width="54" height="54" fill="rgb(153,183,250)" stroke="#ffffff" stroke-width="2"/><text x="555" y="165" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.401</text><rect x="420" y="188" width="54" height="54" fill="rgb(236,241,254)" stroke="#ffffff" stroke-width="2"/><text x="447" y="219" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.074</text><rect x="474" y="188" width="54" height="54" fill="rgb(177,200,251)" stroke="#ffffff" stroke-width="2"/><text x="501" y="219" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">0.306</text><rect x="528" y="188" width="54" height="54" fill="rgb(98,145,248)" stroke="#ffffff" stroke-width="2"/><text x="555" y="219" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">0.620</text><line x1="274" y1="161" x2="412" y2="161" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><text x="356" y="150" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">exp + 归一化</text><text x="640" y="96" text-anchor="middle" font-size="12" fill="#1f2933" font-weight="600">每行和为 1</text><text x="640" y="118" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">0.140+0.284+0.576=1.000</text><text x="640" y="156" text-anchor="middle" font-size="12" fill="#1f2933" font-weight="600">A 不对称</text><text x="640" y="178" text-anchor="start" font-size="11" fill="#2f6df6" font-weight="normal">A[0][2]=0.576</text><text x="640" y="196" text-anchor="start" font-size="11" fill="#c0392b" font-weight="normal">A[2][0]=0.074</text><text x="640" y="220" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">→ 三套投影的意义</text><text x="400" y="292" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">同一个 X 乘三个不同的 W 得到 Q/K/V；Q 与 K 的点积给出 3×3 的分数矩阵；逐行 softmax 后每行和为 1；再用 A 去混合 V。</text><text x="400" y="314" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">四步全部可手算，没有一步需要调库。</text></svg><figcaption>左边是缩放后的分数，右边是归一化后的权重（颜色越深权重越大）。盯住第一行第三列和第三行第一列这两个格子，它们不相等——这就是为什么要三套投影。</figcaption></figure>
+<p>对<strong>每一行</strong>做，不同行之间互不影响。</p>
+<p>第一行 <code>[0.707, 1.414, 2.121]</code>：</p>
+<pre><code>exp(0.707) = 2.028
+exp(1.414) = 4.113
+exp(2.121) = 8.340
+             和 = 14.481
+
+A[0] = [2.028/14.481, 4.113/14.481, 8.340/14.481]
+     = [0.140, 0.284, 0.576]</code></pre>
+<p>第二行 <code>[0, 0.707, 0.707]</code>：</p>
+<pre><code>exp: [1.000, 2.028, 2.028]   和 = 5.056
+A[1] = [0.198, 0.401, 0.401]</code></pre>
+<p>第三行 <code>[0.707, 2.121, 2.828]</code>：</p>
+<pre><code>exp: [2.028, 8.340, 16.88]   和 = 27.25
+A[2] = [0.074, 0.306, 0.620]</code></pre>
+<p>合起来：</p>
+<pre><code>A = [0.140, 0.284, 0.576]
+    [0.198, 0.401, 0.401]
+    [0.074, 0.306, 0.620]</code></pre>
+<p>三个必须验证的点：</p>
+<ul><li><strong>每行和为 1</strong>：<code>0.140+0.284+0.576 = 1.000</code>。这是 softmax 的定义，算错了立刻能发现。</li><li><strong>A 不对称</strong>：<code>A[0][2] = 0.576</code>，但 <code>A[2][0] = 0.074</code>。差 8 倍。<strong>这就是三套投影的意义</strong>——如果共用 Q/K，这两个数必然相等。</li><li><strong>没有 0</strong>：最小的 <code>A[2][0] = 0.074</code>，不是 0。softmax 永远给所有位置留一点概率，所以注意力是&quot;软&quot;的、处处可导。</li></ul>
+<hr>
+<h2 id='00-s8'>5. 第五步：加权求和 O = A·V</h2>
+<p>第一行，把三个 V 按权重混合：</p>
+<pre><code>o1 = 0.140 × v1 + 0.284 × v2 + 0.576 × v3
+   = 0.140 × [1,1] + 0.284 × [1,0] + 0.576 × [2,1]
+   = [0.140 + 0.284 + 1.152,   0.140 + 0 + 0.576]
+   = [1.576, 0.716]</code></pre>
+<p>三行都算完：</p>
+<pre><code>O = [1.576, 0.716]
+    [1.401, 0.599]
+    [1.620, 0.694]</code></pre>
+<p>形状回到 <code>(3, 2)</code>——和输入一样。区别是：<strong>每个输出向量里都混进了其他位置的内容</strong>。t1 的输出 <code>[1.576, 0.716]</code> 已经不只是 t1 自己了，它含有 28% 的 t2 和 58% 的 t3。</p>
+<p>这就是&quot;上下文化&quot;四个字的字面意思。</p>
+<hr>
+<h2 id='00-s9'>6. 和真实实现对齐</h2>
+<p><code>code/hand_attn.py</code> 把上面的 W 塞进 <code>tf_numpy</code> 的 <code>Attention</code> 模块，跑同一次前向：</p>
+<pre><code>手算 O        = [1.576, 0.716] [1.401, 0.599] [1.620, 0.694]
+tf_numpy 输出  = [1.576, 0.716] [1.401, 0.599] [1.620, 0.694]
+最大绝对差     = 0.00e+00</code></pre>
+<p>完全一致。这意味着你现在拥有了一个可以随时对照的&quot;地上标尺&quot;：以后自己写的实现哪个数不对，就回到这张表逐步比，比读十遍公式快。</p>
+<hr>
+<h2 id='00-s10'>7. 反例：忘了除以 √d_k</h2>
+<p>同样这份输入，不缩放直接 softmax：</p>
+<pre><code>A（未缩放） = [0.090, 0.245, 0.665]
+              [0.155, 0.422, 0.422]
+              [0.035, 0.259, 0.705]</code></pre>
+<p>最大权重从 0.620 涨到 0.705，分布变尖了。在 d_k=2 时这只是&quot;稍微更自信&quot;，看起来无害——<strong>这正是这个 bug 危险的地方</strong>：小规模测试能跑、loss 能降，等换到 d_k=128 的真实配置才发现梯度没了。</p>
+<p>判断标准不是&quot;能不能跑通&quot;，而是&quot;d_k 放大 64 倍后，分布还健康吗&quot;。这就是第 01 篇那张表在做的事。</p>
+<hr>
+<h2 id='00-s11'>8. 三个可以自己动手的变体</h2>
+<p>改 <code>hand_attn.py</code> 里的三个矩阵，各跑一次，观察哪一步先坏：</p>
+<ol><li><strong>让 Wq = Wk</strong>（比如都设成 <code>[[1,1],[0,1]]</code>）。A 会变成对称矩阵，<code>A[0][2]</code> 和 <code>A[2][0]</code> 相等。这验证了&quot;共用 Q/K 会强制对称&quot;的说法。</li><li><strong>给 S 加一个上三角 −∞ 掩码</strong>。变成因果注意力，<code>A[0][2]</code> 会精确变成 0，第一行的和仍然是 1。</li><li><strong>把 W 换成 4 维</strong>（d_k=4）。分数变大，softmax 更尖；再除以 <code>√4 = 2</code>，分布又回到和现在接近的形状。</li></ol>
+<p>这三个变体分别对应第 05 篇的掩码、第 02 篇的维度、第 01 篇的缩放。做完你会发现六篇讲的是同一件事的不同侧面。</p>
+<hr>
+<h2 id='00-s12' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python hand_attn.py      # 打印上面每一步的矩阵，末尾自动和 tf_numpy 对账</code></pre>
+<p>输出末尾出现 <code>手算与代码的最大绝对差：0.00e+00</code> 就说明你手上的这份数字是可信的，可以拿它当基准去核自己的实现。</p></article><article class='chapter' id='ch01'><h1 id='01-s1'>01 注意力的数学</h1>
+<h2 id='01-s2' class='lead'>结论先行</h2>
+<ol><li>注意力是<strong>可微的软查表</strong>：Q 提查询，K 做匹配，V 提供内容。三套投影是必要的，因为&quot;匹配的依据&quot;和&quot;传递的内容&quot;必须解耦。</li><li>缩放因子 √d_k 不是经验常数，是让 logits 方差恒为 1 的唯一选择；不缩放时单层梯度实测衰减 8 倍。</li><li>反向传播里最容易错的一步是 softmax 的雅可比，写成 <code>p⊙(g − p·g)</code>，不是 <code>p⊙g</code>。</li></ol>
+<hr>
+<h2 id='01-s3'>1. 为什么需要三套投影</h2>
+<p>先看一个常见的困惑：既然 Q、K、V 都来自同一个 X，为什么不直接 <code>softmax(XXᵀ)X</code>？</p>
+<p>因为那样会强制施加两个不合理的约束：</p>
+<p><strong>约束一：相似度矩阵对称。</strong> 若 Q = K，则 <code>S = XXᵀ</code> 天然对称，<code>S_ij = S_ji</code>。这意味着&quot;位置 i 有多关注 j&quot;必然等于&quot;j 有多关注 i&quot;。但语言里这不是事实：「猫追老鼠」中「追」对「猫」的关注，与「猫」对「追」的关注，完全是两件事——一个是主语，一个是谓语。</p>
+<p><strong>约束二：匹配和内容绑定。</strong> 若 K = V，则&quot;凭什么被匹配&quot;和&quot;提供什么信息&quot;用同一个向量表示。模型没法表达「我按&#x27;是否是动词&#x27;来匹配，但实际传递&#x27;动作的施事者&#x27;」。</p>
+<p>三套投影解除了这两个约束。用查询表的比喻：</p>
+<div class='tw'><table><thead><tr><th>角色</th><th>数据库类比</th><th>在这个位置上的含义</th></tr></thead><tbody><tr><td>Q</td><td>查询条件</td><td>我这个位置想找什么样的信息</td></tr><tr><td>K</td><td>索引标签</td><td>我这个位置能被什么样的查询命中</td></tr><tr><td>V</td><td>行内容</td><td>一旦命中，我实际贡献什么</td></tr></tbody></table></div>
+<p>差别在于：数据库是硬匹配（命中即 1），注意力是软匹配（按相似度加权），所以处处可导。</p>
+<hr>
+<h2 id='01-s4'>2. 缩放：为什么是 √d_k</h2>
+<h3 id='01-s5'>推导</h3>
+<p>设 q, k ∈ ℝ^d，各分量独立同分布，均值 0，方差 σ²。点积</p>
+<pre><code>S = q·k = Σᵢ qᵢ kᵢ</code></pre>
+<p><strong>均值</strong>：</p>
+<pre><code>E[S] = Σᵢ E[qᵢ] E[kᵢ] = 0</code></pre>
+<p><strong>方差</strong>（关键一步，用了独立性）：</p>
+<pre><code>Var(S) = Σᵢ Var(qᵢkᵢ)
+       = Σᵢ ( E[qᵢ²]E[kᵢ²] − (E[qᵢ]E[kᵢ])² )
+       = Σᵢ σ²·σ²
+       = d·σ⁴</code></pre>
+<p>所以标准差是 <strong>σ²√d</strong>，量级 O(√d)。取 σ=1 时就是 √d。</p>
+<p>这意味着：<strong>维度越高，logits 越分散</strong>。d_k=64 时标准差是 8，softmax 的输入已经跨越 16 个单位的范围，输出自然接近 one-hot。</p>
+<p>除以 √d_k 后，方差回到 σ⁴，与维度无关。</p>
+<h3 id='01-s6'>实测</h3>
+<figure><svg viewBox="0 0 800 380" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><line x1="90" y1="270" x2="700" y2="270" stroke="#eef1f5"/><text x="78" y="274" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.00</text><line x1="90" y1="189.231" x2="700" y2="189.231" stroke="#eef1f5"/><text x="78" y="193.231" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.05</text><line x1="90" y1="108.462" x2="700" y2="108.462" stroke="#eef1f5"/><text x="78" y="112.462" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0.10</text><text x="90" y="292" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">4</text><text x="242.5" y="292" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">16</text><text x="395" y="292" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">64</text><text x="547.5" y="292" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">256</text><text x="700" y="292" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">1024</text><text x="395" y="316" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">d_k（对数刻度）</text><text x="60" y="34" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">softmax 反向的雅可比放大倍数</text><polyline points="90,119.446 242.5,192.946 395,229.131 547.5,257.562 700,250.615" fill="none" stroke="#c0392b" stroke-width="2.2"/><circle cx="90" cy="119.446" r="3.6" fill="#fff" stroke="#c0392b" stroke-width="2"/><circle cx="242.5" cy="192.946" r="3.6" fill="#fff" stroke="#c0392b" stroke-width="2"/><circle cx="395" cy="229.131" r="3.6" fill="#fff" stroke="#c0392b" stroke-width="2"/><circle cx="547.5" cy="257.562" r="3.6" fill="#fff" stroke="#c0392b" stroke-width="2"/><circle cx="700" cy="250.615" r="3.6" fill="#fff" stroke="#c0392b" stroke-width="2"/><text x="553.5" y="245.562" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="600">未缩放</text><polyline points="90,92.7923 242.5,105.877 395,107.169 547.5,111.854 700,106.362" fill="none" stroke="#2f6df6" stroke-width="2.2"/><circle cx="90" cy="92.7923" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><circle cx="242.5" cy="105.877" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><circle cx="395" cy="107.169" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><circle cx="547.5" cy="111.854" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><circle cx="700" cy="106.362" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="553.5" y="99.8538" text-anchor="middle" font-size="11" fill="#2f6df6" font-weight="600">除以 √d_k</text><text x="400" y="340" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">同一组随机 q/k，只改是否除以 √d_k：未缩放的曲线一路下滑 8 倍，缩放后是一条水平线。</text><text x="400" y="362" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">这就是论文里 “pushing the softmax into regions where it has extremely small gradients” 的定量版本。</text></svg><figcaption>纵轴是 softmax 反向时对梯度的放大倍数（输出/输入 L1 范数比）。d_k 越大，未缩放的 logits 越分散、softmax 越接近 one-hot，回传梯度被压得越薄。</figcaption></figure>
+<p><code>demo_attention.py</code> 实验 3 的结果（固定随机种子）：</p>
+<pre><code>  d_k     未缩放 A.max     缩放 A.max        未缩放 雅可比       缩放 雅可比
+    4        0.5214       0.3356         0.0932       0.1097
+   16        0.7592       0.3391         0.0477       0.1016
+   64        0.8810       0.3959         0.0253       0.1008
+  256        0.9532       0.3686         0.0077       0.0979
+ 1024        0.9583       0.3800         0.0120       0.1013</code></pre>
+<p>两列对比很清楚：</p>
+<ul><li><strong>未缩放</strong>：A.max 从 0.52 涨到 0.96（8 个候选的均匀分布是 0.125，所以 0.96 已经接近 one-hot），雅可比放大倍数从 0.093 掉到 0.012，<strong>衰减 8 倍</strong>。</li><li><strong>缩放后</strong>：A.max 稳定在 0.34–0.40，雅可比稳定在 0.10 左右，<strong>与 d_k 完全无关</strong>。</li></ul>
+<p>这里的&quot;雅可比&quot;指 softmax 输出梯度与输入梯度的 L1 范数比值，即这一层对梯度的放大/压缩倍数。8 倍听起来不多，但它是<strong>每一层</strong>都发生的；残差连接能保住一条直通路径，可注意力分支内部的信号确实在逐层被磨薄。</p>
+<h3 id='01-s7'>为什么不是别的数</h3>
+<ul><li>除以 d_k：过度补偿，logits 被压到 O(1/√d)，softmax 接近均匀，注意力失去选择性。</li><li>除以常数：维度一变就失效，不可移植。</li><li>除以 √d_k：恰好把方差归一到 1。这是唯一与维度无关且不破坏尺度的选择。</li></ul>
+<p>补充一点：σ≠1 时严格来说应该除以 σ²√d_k，但实际中 QK 的尺度由初始化决定，工程上统一用 √d_k 即可。</p>
+<hr>
+<h2 id='01-s8'>3. softmax 的雅可比</h2>
+<p>这是反向传播里最容易写错的地方，必须自己推一遍。</p>
+<h3 id='01-s9'>前向</h3>
+<pre><code>pᵢ = exp(sᵢ) / Σⱼ exp(sⱼ)</code></pre>
+<h3 id='01-s10'>求导</h3>
+<p>分两种情况：</p>
+<pre><code>∂pᵢ/∂sⱼ = pᵢ(1 − pᵢ)     当 i = j
+∂pᵢ/∂sⱼ = −pᵢpⱼ          当 i ≠ j</code></pre>
+<p>合并成矩阵形式：</p>
+<pre><code>J = diag(p) − p pᵀ</code></pre>
+<h3 id='01-s11'>反向</h3>
+<p>给定上游梯度 g = ∂L/∂p，要求 ∂L/∂s：</p>
+<pre><code>∂L/∂sⱼ = Σᵢ gᵢ · ∂pᵢ/∂sⱼ
+        = gⱼpⱼ − pⱼ Σᵢ gᵢpᵢ
+        = pⱼ (gⱼ − p·g)</code></pre>
+<p>即：</p>
+<pre><code>dS = p ⊙ (g − (p·g)·1)</code></pre>
+<p>对应代码里那一行：</p>
+<pre><code>def softmax_backward(dout, out):
+    return out * (dout - np.sum(dout * out, axis=-1, keepdims=True))</code></pre>
+<h3 id='01-s12'>两个必须知道的性质</h3>
+<p><strong>性质一：常数梯度被完全消掉。</strong> 若 g = c·1，则 <code>p·g = c</code>，<code>g − c = 0</code>，所以 dS = 0。</p>
+<p>这不是数值巧合，是结构性的：给所有 logits 加同一个常数不改变 softmax 输出，所以它对这个方向的导数为零。</p>
+<p><strong>性质二：这个零空间会咬人。</strong> 我在写 <code>exp_depth.py</code> 时用全 1 的上游梯度测 Post-LN 的梯度，结果得到 0.0000，一度以为是 bug。实际上是 LayerNorm 和 softmax 共享同一个零空间（常数方向），全 1 的梯度穿过去就没了。做梯度检查时上游梯度必须随机，这是标准做法。</p>
+<hr>
+<h2 id='01-s13'>4. 反向传播逐项对照</h2>
+<figure><svg viewBox="0 0 800 370" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><rect x="34" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="90" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">X</text><text x="90" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, n, d)</text><rect x="158" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="214" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">Q,K,V = XW</text><text x="214" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, n, d)</text><line x1="146" y1="68" x2="156" y2="68" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="282" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="338" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">S = QKᵀ/√d_k</text><text x="338" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, h, n, m)</text><line x1="270" y1="68" x2="280" y2="68" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="406" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="462" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">A = softmax(S)</text><text x="462" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, h, n, m)</text><line x1="394" y1="68" x2="404" y2="68" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="530" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="586" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">O = AV</text><text x="586" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, h, n, d_k)</text><line x1="518" y1="68" x2="528" y2="68" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="654" y="42" width="112" height="52" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="710" y="66" text-anchor="middle" font-size="11.5" fill="#1f2933">拼接 + W_O</text><text x="710" y="81" text-anchor="middle" font-size="10" fill="#6b7785">(B, n, d)</text><line x1="642" y1="68" x2="652" y2="68" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><text x="400" y="26" text-anchor="middle" font-size="12" fill="#2f6df6" font-weight="600">前向：四步，形状从左到右</text><text x="400" y="190" text-anchor="middle" font-size="12" fill="#b8690a" font-weight="600">反向：每一步都是前向的转置乘法，顺序完全倒过来</text><rect x="654" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="710" y="234.6" text-anchor="middle" font-size="10" fill="#1f2933">dX = dQ·Wqᵀ + …</text><rect x="530" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="586" y="234.6" text-anchor="middle" font-size="10" fill="#1f2933">dWq = Xᵀ·dQ</text><line x1="654" y1="231" x2="644" y2="231" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><rect x="406" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="462" y="229" text-anchor="middle" font-size="9.6" fill="#1f2933">dS = A⊙(dA − p·g)</text><text x="462" y="244" text-anchor="middle" font-size="8.1" fill="#6b7785">再除以 √d_k</text><line x1="530" y1="231" x2="520" y2="231" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><rect x="282" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="338" y="234.6" text-anchor="middle" font-size="10" fill="#1f2933">dA = dO·Vᵀ</text><line x1="406" y1="231" x2="396" y2="231" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><rect x="158" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="214" y="234.6" text-anchor="middle" font-size="10" fill="#1f2933">dV = Aᵀ·dO</text><line x1="282" y1="231" x2="272" y2="231" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><rect x="34" y="208" width="112" height="46" rx="7" fill="#fdf3e6" stroke="#eed7b3" stroke-width="1.2"/><text x="90" y="234.6" text-anchor="middle" font-size="10" fill="#1f2933">dO</text><line x1="158" y1="231" x2="148" y2="231" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><line x1="90" y1="96" x2="90" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><line x1="214" y1="96" x2="214" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><line x1="338" y1="96" x2="338" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><line x1="462" y1="96" x2="462" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><line x1="586" y1="96" x2="586" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><line x1="710" y1="96" x2="710" y2="204" stroke="#cfd6de" stroke-width="1" stroke-dasharray="3 4"/><text x="34" y="300" text-anchor="start" font-size="12" fill="#1f2933" font-weight="600">最易错的两处：</text><text x="34" y="322" text-anchor="start" font-size="11.5" fill="#6b7785" font-weight="normal">① 缩放因子在反向里还要再除一次（它作用在 softmax 之前）；② softmax 的雅可比是 p⊙(g − p·g)，不是 p⊙g。</text><text x="34" y="344" text-anchor="start" font-size="11.5" fill="#6b7785" font-weight="normal">这两处写错，前向全对、loss 也能降，只有梯度校验抓得到。</text></svg><figcaption>把这张图默写出来，就算过了第一关。上下两行节点一一对应，反向往回走的时候每一步都是「转置 + 换顺序」。</figcaption></figure>
+<p>前向四步，反向四步，一一对应。这张表建议自己推完再对照：</p>
+<div class='tw'><table><thead><tr><th>前向</th><th>形状</th><th>反向（已知 dO）</th></tr></thead><tbody><tr><td><code>Q = X Wq</code></td><td>(B,n,d)</td><td><code>dX += dQ Wqᵀ</code>, <code>dWq = Xᵀ dQ</code></td></tr><tr><td><code>S = Q Kᵀ</code></td><td>(B,h,n,m)</td><td><code>dQ = dS·K</code>, <code>dK = dSᵀ·Q</code></td></tr><tr><td><code>S&#x27; = S/√d_k</code></td><td>(B,h,n,m)</td><td><code>dS = dS&#x27;/√d_k</code></td></tr><tr><td><code>A = softmax(S&#x27;)</code></td><td>(B,h,n,m)</td><td><code>dS&#x27; = A⊙(dA − (dA·A)1ᵀ)</code></td></tr><tr><td><code>O = A V</code></td><td>(B,h,n,d_k)</td><td><code>dA = dO·Vᵀ</code>, <code>dV = Aᵀ·dO</code></td></tr></tbody></table></div>
+<p>仔细看第 3、4 行：<strong>缩放因子在反向里也要除一次</strong>。因为它作用在 softmax 之前，梯度必须原路穿过它。</p>
+<p>代码里对应的两行：</p>
+<pre><code>ds = softmax_backward(dA, A) / scale   # 第 4 行 + 第 3 行，合并写了
+dqh = ds @ kh                          # 第 2 行</code></pre>
+<p>如果漏掉 <code>/ scale</code>，前向完全正确，loss 也能降（方向大致对），但梯度会系统性偏大 √d_k 倍。这类错误只有梯度校验能抓到。</p>
+<hr>
+<h2 id='01-s14'>5. 一个能手算的例子</h2>
+<p>这一节的投影矩阵取单位阵（等价于 Q = K = V = X），目的是<strong>单独看 softmax 的形状</strong>，不掺投影的复杂度。完整的六步手推——含 Wq/Wk/Wv 的逐元素计算——在第 00 篇。</p>
+<p><code>demo_attention.py</code> 实验 1，3 个 token、2 维特征：</p>
+<pre><code>X（第 0 维=动物性，第 1 维=动作性）：
+  猫    [1. 0.]
+  追    [0. 1.]
+  老鼠  [1. 0.]
+
+QKᵀ / sqrt(d_k)   （d_k=2，所以除以 1.414）：
+            猫       追      老鼠
+  猫     0.707   0.000   0.707
+  追     0.000   0.707   0.000
+  老鼠   0.707   0.000   0.707
+
+softmax 后：
+            猫       追      老鼠
+  猫     0.401   0.198   0.401
+  追     0.248   0.503   0.248
+  老鼠   0.401   0.198   0.401</code></pre>
+<p>可以逐个数验证：猫那一行 <code>[0.707, 0, 0.707]</code> 的 softmax 是 <code>e^0.707 : e^0 : e^0.707 = 2.028 : 1 : 2.028</code>，归一化得 <code>[0.401, 0.198, 0.401]</code>。</p>
+<p>注意「追」对「猫」和「老鼠」的权重不是 0，而是 0.248。<strong>softmax 永远给所有位置留概率</strong>，这是它和 argmax 的本质区别，也是注意力能做&quot;软组合&quot;的原因。</p>
+<hr>
+<h2 id='01-s15'>6. 复杂度，以及它什么时候真的成为问题</h2>
+<p>自注意力：<code>O(n²d)</code>，因为要算 n×n 的分数矩阵。 FFN：<code>O(nd²)</code>。</p>
+<p>两者相等的位置在 <strong>n ≈ d</strong>。具体说：</p>
+<ul><li>短序列（n=512）、大模型（d=1024）：FFN 是瓶颈，attention 不是。</li><li>长序列（n=32k）、d=4096：attention 的 n² 项主导，显存先炸。</li></ul>
+<p>这也解释了为什么长上下文优化（FlashAttention、稀疏注意力、线性注意力）都只动 attention，不动 FFN——后者不是瓶颈。</p>
+<p>一个容易忽略的点：n² 是<strong>每个头各自</strong>的，但总和是 <code>h·n²·(d/h) = n²d</code>，与 h 无关。所以多头不增加计算量，这一点在第 02 篇会给出完整账本。</p>
+<hr>
+<h2 id='01-s16'>7. 三个常见误解</h2>
+<p><strong>误解一：&quot;注意力权重就是重要性解释&quot;。</strong> 不完全。A 高只说明这个位置的 V 被大量取用，但 V 可能经过 W_O 后贡献很小，甚至被后续层抵消。要解释模型行为，得看梯度或做消融，不能只看注意力图。</p>
+<p><strong>误解二：&quot;多头等于多个独立的注意力层&quot;。</strong> 不是。每个头只有 d/h 维，表达力受限；而且所有头共享同一个输入 X。它的作用是<strong>并行地在不同子空间做匹配</strong>，不是集成多个完整模型。</p>
+<p><strong>误解三：&quot;Q 和 K 必须不同&quot;。</strong> 数学上可以相同（自注意力里确实同源），但投影矩阵 W_q 和 W_k 必须不同，否则退化成对称相似度。</p>
+<hr>
+<h2 id='01-s17' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python demo_attention.py    # 看重放上面所有数字</code></pre>
+<p>下一步读 <a href="#">02 多头与维度账本</a>，那里会把每个张量的形状钉死。</p></article><article class='chapter' id='ch02'><h1 id='02-s1'>02 多头与维度账本</h1>
+<h2 id='02-s2' class='lead'>结论先行</h2>
+<ol><li>多头不是&quot;多个注意力层&quot;，而是把 d 维空间切成 h 个子空间，每个头在 d/h 维里独立做匹配。<strong>总参数量、总计算量与 h 无关</strong>。</li><li>拆头必须 <code>reshape(B,n,h,d_k)</code> 再 <code>transpose(0,2,1,3)</code>，顺序反了不会报错，只会让头错位。</li><li>&quot;每个头有自己的投影矩阵&quot;这句话在实现上等价于：一个大 d×d 矩阵按列切成 h 块。</li></ol>
+<hr>
+<h2 id='02-s3'>1. 完整维度账本</h2>
+<figure><svg viewBox="0 0 800 360" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><rect x="30" y="44" width="90" height="40" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="75" y="62" text-anchor="middle" font-size="12" fill="#1f2933">X</text><text x="75" y="77" text-anchor="middle" font-size="10.5" fill="#6b7785">(B,L,8)</text><line x1="122" y1="64" x2="158" y2="64" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="160" y="44" width="110" height="40" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="215" y="62" text-anchor="middle" font-size="12" fill="#1f2933">reshape</text><text x="215" y="77" text-anchor="middle" font-size="10.5" fill="#6b7785">(B,L,2,4)</text><line x1="272" y1="64" x2="308" y2="64" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="310" y="44" width="110" height="40" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="365" y="62" text-anchor="middle" font-size="12" fill="#1f2933">transpose</text><text x="365" y="77" text-anchor="middle" font-size="10.5" fill="#6b7785">(B,2,L,4)</text><line x1="422" y1="64" x2="460" y2="64" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><line x1="465" y1="78" x2="465" y2="108" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="410" y="110" width="110" height="40" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="465" y="128" text-anchor="middle" font-size="12" fill="#1f2933">头 1 </text><text x="465" y="143" text-anchor="middle" font-size="10.5" fill="#6b7785">L×L, d_k=4</text><rect x="410" y="160" width="110" height="40" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="465" y="178" text-anchor="middle" font-size="12" fill="#1f2933">头 2 </text><text x="465" y="193" text-anchor="middle" font-size="10.5" fill="#6b7785">L×L, d_k=4</text><line x1="465" y1="202" x2="465" y2="232" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><line x1="465" y1="236" x2="465" y2="232" stroke="#2f6df6" stroke-width="1.3"/><line x1="410" y1="240" x2="372" y2="240" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><line x1="410" y1="240" x2="372" y2="240" stroke="#2f6df6" stroke-width="1.3"/><rect x="250" y="220" width="120" height="40" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="310" y="238" text-anchor="middle" font-size="12" fill="#1f2933">concat</text><text x="310" y="253" text-anchor="middle" font-size="10.5" fill="#6b7785">(B,L,8)</text><line x1="248" y1="240" x2="210" y2="240" stroke="#2f6df6" stroke-width="1.3" marker-end="url(#ah)"/><rect x="90" y="220" width="118" height="40" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="149" y="238" text-anchor="middle" font-size="12" fill="#1f2933">× W_O</text><text x="149" y="253" text-anchor="middle" font-size="10.5" fill="#6b7785">(B,L,8)</text><text x="400" y="300" text-anchor="middle" font-size="12" fill="#1f2933" font-weight="normal">总维度不变：h × d_k = d。所以参数量 4d² 与 h 无关，计算量 n²d 也与 h 无关。</text><text x="400" y="324" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">多头的收益不是“更大”，而是“同时在 h 个低维子空间里做匹配”。</text><text x="400" y="348" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">d_k 变小还有个副作用：点积的方差变小，此时 √d_k 的缩放依然恰好抵消它。</text></svg><figcaption>拆头的正确顺序是先 reshape 再 transpose。若直接 transpose(B,L,h,dk) 得到的是 (h,L,B,dk)，头会跨 batch 混在一起——这类错误前向不报错，只是悄悄算错。</figcaption></figure>
+<p>以 B=2, n=4, d=8, h=2, d_k=4 为例。这张表建议对着代码逐行核对。</p>
+<div class='tw'><table><thead><tr><th>步骤</th><th>表达式</th><th>形状</th></tr></thead><tbody><tr><td>输入</td><td>X</td><td>(2, 4, 8)</td></tr><tr><td>Q 投影</td><td>Q = X·Wq</td><td>(2, 4, 8)</td></tr><tr><td>拆头第一步</td><td>Q.reshape(B,n,h,d_k)</td><td>(2, 4, 2, 4)</td></tr><tr><td>拆头第二步</td><td>.transpose(0,2,1,3)</td><td>(2, 2, 4, 4)</td></tr><tr><td>分数</td><td>S = Qh·Khᵀ</td><td>(2, 2, 4, 4)</td></tr><tr><td>缩放</td><td>S/√d_k</td><td>(2, 2, 4, 4)</td></tr><tr><td>归一化</td><td>A = softmax(S)</td><td>(2, 2, 4, 4)</td></tr><tr><td>加权</td><td>O = A·Vh</td><td>(2, 2, 4, 4)</td></tr><tr><td>拼头第一步</td><td>O.transpose(0,2,1,3)</td><td>(2, 4, 2, 4)</td></tr><tr><td>拼头第二步</td><td>.reshape(B,n,d)</td><td>(2, 4, 8)</td></tr><tr><td>输出投影</td><td>out = O·Wo</td><td>(2, 4, 8)</td></tr></tbody></table></div>
+<p>三个容易看错的地方：</p>
+<p><strong>第一，<code>S</code> 是 4 维的。</strong> 第 1 维是头，第 2、3 维才是&quot;谁看谁&quot;。所以 <code>S[:, 0]</code> 是头 0 的完整 n×n 矩阵，<code>S[:, 0, 2, :]</code> 是头 0 里第 2 个 token 的注意力分布。</p>
+<p><strong>第二，中间两次 reshape 的形状不同。</strong> 拆头是 <code>(B,n,h,d_k)</code>，拼头是 <code>(B,n,d)</code>。前者保留 head 维，后者把它并回特征维。</p>
+<p><strong>第三，d_k ≠ d/h 的写法是错的。</strong> <code>d_k = d // h</code>，且必须断言 <code>d % h == 0</code>。代码里这一行：</p>
+<pre><code>assert d % h == 0, &quot;d 必须能被 h 整除&quot;</code></pre>
+<hr>
+<h2 id='02-s4'>2. 为什么必须先 reshape 再 transpose</h2>
+<p>这是实现多头最常见的 bug。</p>
+<p>X 的内存布局是 <code>(B, n, d)</code>，最后一维 d 的 8 个数在物理上连续排列：</p>
+<pre><code>[head0 的 4 个数][head1 的 4 个数]</code></pre>
+<p>想按头切开，只能<strong>从头到尾按顺序解读</strong>这一维 —— 也就是 <code>reshape(B, n, h, d_k)</code>，把连续的 8 个数解释成 <code>2 × 4</code>。此时形状是 <code>(B, n, h, d_k)</code>，头维在第 3 位。</p>
+<p>但矩阵乘要在头维上做 batch，必须把头维提到前面：<code>transpose(0, 2, 1, 3)</code> → <code>(B, h, n, d_k)</code>。</p>
+<p><strong>如果直接写 <code>reshape(B, h, n, d_k)</code> 会怎样？</strong></p>
+<p>numpy 会按物理顺序重新划分：总共 <code>B·n·d</code> 个数，被切成 <code>B × h × n × d_k</code>。它不关心哪一段属于哪个头，只按顺序切。结果就是第 0 个头拿到的是前半段 token 的前半段特征，语义完全错乱。</p>
+<p><strong>关键是它不会报错。</strong> 形状对得上，矩阵乘能跑，loss 也能降——只是模型永远学不好。这类 bug 只能靠梯度校验或者&quot;两个头的输入是否真的不同&quot;这类断言抓到。</p>
+<hr>
+<h2 id='02-s5'>3. 参数量：为什么与 h 无关</h2>
+<p>代码里用 4 个 d×d 矩阵：</p>
+<pre><code>Wq, Wk, Wv, Wo 各 d×d  →  参数量 4d²</code></pre>
+<p>如果按&quot;每个头一组投影&quot;来写，每个头是 <code>d → d_k</code>，共 h 个头：</p>
+<pre><code>h × (d × d_k) = h × d × (d/h) = d²</code></pre>
+<p>两者完全相等。也就是说：<strong>一个大矩阵按列切成 h 块，和 h 个独立的小矩阵，是同一件事</strong>。</p>
+<p>验证一下，d=32、d_ff=64、单层编码器的参数量：</p>
+<pre><code>Attention:  4 × 32²          = 4096
+FFN:        32×64 + 64×32    = 4096
+LayerNorm:  2 × (2×32)       = 128
+合计                          = 8320</code></pre>
+<p>与 h=2 还是 h=8 无关。可以自己跑 <code>sum(p.size for p in model.param_dict().values())</code> 核对——<code>train_tiny.py</code> 输出的 43,689 就是这么来的。</p>
+<hr>
+<h2 id='02-s6'>4. 为什么是 d_k = d/h</h2>
+<p>因为要保持总计算量。如果固定 d_k=64，h=16 时总维度变成 1024，而 d 只有 512：</p>
+<ul><li>分数矩阵仍然 h 个 n×n，但每个头算的是 d_k 维点积，总计算量 <code>h·n²·d_k</code> 随 h 线性增长。</li><li>输出拼起来是 <code>h·d_k = 1024</code> 维，W_O 变成 1024×512，参数翻倍。</li></ul>
+<p>所以标准做法是让 <code>h·d_k = d</code> 恒定。这样：</p>
+<pre><code>计算量 = h · n² · d_k = n² · d      （与 h 无关）
+参数量 = 4d²                        （与 h 无关）</code></pre>
+<p>多头是&quot;免费的多样性&quot;——同样的预算，切得细还是切得粗，只是分配方式不同。</p>
+<hr>
+<h2 id='02-s7'>5. 多头到底学到了什么</h2>
+<p>论文的说法是&quot;允许模型在不同表示子空间、不同位置关注不同信息&quot;。经验观察：</p>
+<ul><li>有的头明显对齐句法（前一个词、依存父节点）。</li><li>有的头负责指代（代词指向先行词）。</li><li>有的头在长距离上几乎只做&quot;复制&quot;（induction head，是 in-context learning 的关键机制）。</li></ul>
+<p>但要小心过度解读。Michel et al. (2019) 发现<strong>大部分头可以剪掉而不掉点</strong>，甚至只留 1 个头性能也还行。这说明头之间高度冗余，attention map 不是可靠的可解释性证据。</p>
+<p>一个实用的判断：如果某个头剪掉后 loss 明显上升，它才真的承担了不可替代的功能。这和第 01 篇说的&quot;注意力权重不等于重要性&quot;是同一个问题的两面。</p>
+<hr>
+<h2 id='02-s8'>6. 代码里的关键几行</h2>
+<pre><code># 拆头：(B,L,d) -&gt; (B,h,L,dk)
+qh = q.reshape(B, n, self.h, self.dk).transpose(0, 2, 1, 3)
+
+# 匹配 + 缩放 + 掩码 + 归一化，一次性在头维上完成
+scale = np.sqrt(self.dk)
+scores = (qh @ kh.transpose(0, 1, 3, 2)) / scale
+A = softmax(scores + mask, -1)
+
+# 加权后拼回去
+O = (A @ vh).transpose(0, 2, 1, 3).reshape(B, n, d)</code></pre>
+<p>注意 <code>kh.transpose(0, 1, 3, 2)</code>：把 <code>(B,h,m,d_k)</code> 变成 <code>(B,h,d_k,m)</code>，才能和 <code>(B,h,n,d_k)</code> 相乘得到 <code>(B,h,n,m)</code>。这个转置只交换最后两维，不动 batch 和 head 维。</p>
+<hr>
+<h2 id='02-s9'>7. 三个实现陷阱</h2>
+<p><strong>陷阱一：先 softmax 再拼头。</strong> softmax 是按最后一维归一化的。如果拼完头再做 softmax，归一化会跨越不同头，每个头的概率不再单独和为 1。必须<strong>先按头 softmax，再拼</strong>。</p>
+<p><strong>陷阱二：掩码形状广播错。</strong> 因果掩码是 <code>(n,m)</code>，加上 <code>(B,h,n,m)</code> 会自动广播，没问题。但如果你写成 <code>(B,n,m)</code> 就会和 head 维冲突报错，或者更糟——悄悄广播成错误的东西。显式加 <code>[None, None, :, :]</code> 更安全。</p>
+<p><strong>陷阱三：d_k 用了 d 而不是 d/h。</strong> 缩放的推导里 d 是<strong>每个头</strong>的维度，不是模型维度。用错的话大模型直接训不动，而小模型（h=1）完全正常——这种&quot;只在特定配置下出错&quot;的 bug 最难查。</p>
+<hr>
+<h2 id='02-s10' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python check_grad.py    # Attention (self) 一行验证拆头与拼头的反向</code></pre>
+<p>下一步读 <a href="#">03 位置编码</a>，那里会证明：不加位置编码，注意力对顺序完全无感。</p></article><article class='chapter' id='ch03'><h1 id='03-s1'>03 位置编码与顺序</h1>
+<h2 id='03-s2' class='lead'>结论先行</h2>
+<ol><li>注意力层本身是<strong>置换等变</strong>的：输入打乱，输出只是同样被打乱。它没有任何&quot;第几个&quot;的概念。</li><li>正弦编码的关键不是&quot;sin/cos 有周期性&quot;，而是 <strong>PE(pos+k) = M_k · PE(pos)，其中 M_k 只与偏移 k 有关</strong>。这让相对位置能被一个固定的线性变换表示。</li><li>位置编码不是可选优化。去掉它，反转任务会退化成&quot;对所有输入输出同一个答案&quot;——下面有实测。</li></ol>
+<hr>
+<h2 id='03-s3'>1. 置换等变性：一个可以证明的事实</h2>
+<p>设 P 是 n×n 的置换矩阵，<code>X&#x27; = PX</code> 表示把 token 顺序打乱。逐项算注意力：</p>
+<pre><code>Q&#x27; = X&#x27;Wq = PXWq = PQ
+K&#x27; = PK
+S&#x27; = Q&#x27;K&#x27;ᵀ = P Q Kᵀ Pᵀ = P S Pᵀ</code></pre>
+<p>softmax 按行作用。<code>PSPᵀ</code> 的第 i 行，就是 <code>S</code> 的第 π(i) 行按同样方式重排，所以：</p>
+<pre><code>A&#x27; = softmax(PSPᵀ) = P A Pᵀ</code></pre>
+<p>再乘 V：</p>
+<pre><code>O&#x27; = A&#x27;V&#x27; = P A Pᵀ · P V = P (A V) = P O</code></pre>
+<p>结论：</p>
+<pre><code>Attn(PX) = P · Attn(X)</code></pre>
+<p><strong>输出只是跟着输入一起被置换，模型无法分辨哪个 token 在第一位。</strong></p>
+<p>对一个&quot;词袋&quot;任务（情感分类）来说这没问题。但语言的全部意义几乎都依赖顺序：「猫追老鼠」和「老鼠追猫」用同一组词，意思相反。</p>
+<h3 id='03-s4'>实测：它到底有多严重</h3>
+<p><code>exp_nope.py</code> 用反转字符串任务对比（同一模型、同一初始化、同样 400 步）：</p>
+<pre><code>配置               末步 loss   token acc
+--------------------------------------
+有位置编码             0.0016     100.0%
+无位置编码             1.1659      41.8%</code></pre>
+<p>贪心解码更能说明问题：</p>
+<pre><code>无位置编码 的贪心解码：
+    fcaebd -&gt; defba
+    faebdc -&gt; defba
+    dcfeba -&gt; defba
+    dbeacf -&gt; defba
+    ceadbf -&gt; defba
+    afbecd -&gt; defba</code></pre>
+<p><strong>六个完全不同的输入，输出逐字相同。</strong> 这不是训练不充分，而是结构决定的：编码器对「abcdef」和「fedcba」输出同一组向量（只是顺序不同），而注意力对顺序又不敏感，所以解码器看到的输入在信息上完全一样，只能给出同一个答案。</p>
+<p>41.8% 的 token 准确率是假象——它固定输出某一个排列，碰巧有一部分位置对上了。</p>
+<h3 id='03-s5'>一个微妙的例外</h3>
+<p>解码器的因果掩码是位置相关的（第 i 行只允许看前 i 个位置），所以它本身携带了一点顺序信号。这解释了为什么 decoder-only 模型（如 GPT）在短序列上即使去掉位置编码也不是完全瞎，但长序列一定会崩——掩码只告诉模型&quot;你能看几个&quot;，不告诉它&quot;你在第几个&quot;。</p>
+<hr>
+<h2 id='03-s6'>2. 正弦编码的定义</h2>
+<figure><svg viewBox="0 0 800 392" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><rect x="78" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="97" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="116" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="135" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="154" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="173" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="192" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="211" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="230" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="249" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="268" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="287" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="306" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="325" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="344" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="363" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="382" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="401" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="420" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="439" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="477" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="515" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="553" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="591" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="629" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="44" width="18" height="11" fill="rgb(255,255,255)"/><rect x="667" y="44" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="56" width="18" height="11" fill="rgb(106,150,248)"/><rect x="97" y="56" width="18" height="11" fill="rgb(159,187,250)"/><rect x="116" y="56" width="18" height="11" fill="rgb(160,188,250)"/><rect x="135" y="56" width="18" height="11" fill="rgb(105,150,248)"/><rect x="154" y="56" width="18" height="11" fill="rgb(200,216,252)"/><rect x="173" y="56" width="18" height="11" fill="rgb(86,137,247)"/><rect x="192" y="56" width="18" height="11" fill="rgb(223,233,253)"/><rect x="211" y="56" width="18" height="11" fill="rgb(80,132,247)"/><rect x="230" y="56" width="18" height="11" fill="rgb(237,242,254)"/><rect x="249" y="56" width="18" height="11" fill="rgb(79,131,247)"/><rect x="268" y="56" width="18" height="11" fill="rgb(245,248,254)"/><rect x="287" y="56" width="18" height="11" fill="rgb(78,131,247)"/><rect x="306" y="56" width="18" height="11" fill="rgb(249,251,254)"/><rect x="325" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="344" y="56" width="18" height="11" fill="rgb(251,252,254)"/><rect x="363" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="382" y="56" width="18" height="11" fill="rgb(253,253,254)"/><rect x="401" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="420" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="439" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="477" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="515" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="553" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="56" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="56" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="68" width="18" height="11" fill="rgb(94,142,248)"/><rect x="97" y="68" width="18" height="11" fill="rgb(241,206,180)"/><rect x="116" y="68" width="18" height="11" fill="rgb(95,143,248)"/><rect x="135" y="68" width="18" height="11" fill="rgb(178,201,251)"/><rect x="154" y="68" width="18" height="11" fill="rgb(150,181,250)"/><rect x="173" y="68" width="18" height="11" fill="rgb(112,154,248)"/><rect x="192" y="68" width="18" height="11" fill="rgb(193,211,252)"/><rect x="211" y="68" width="18" height="11" fill="rgb(89,138,247)"/><rect x="230" y="68" width="18" height="11" fill="rgb(219,230,253)"/><rect x="249" y="68" width="18" height="11" fill="rgb(81,133,247)"/><rect x="268" y="68" width="18" height="11" fill="rgb(235,241,254)"/><rect x="287" y="68" width="18" height="11" fill="rgb(79,131,247)"/><rect x="306" y="68" width="18" height="11" fill="rgb(243,247,254)"/><rect x="325" y="68" width="18" height="11" fill="rgb(78,131,247)"/><rect x="344" y="68" width="18" height="11" fill="rgb(248,250,254)"/><rect x="363" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="382" y="68" width="18" height="11" fill="rgb(251,252,254)"/><rect x="401" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="420" y="68" width="18" height="11" fill="rgb(253,253,254)"/><rect x="439" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="68" width="18" height="11" fill="rgb(253,254,254)"/><rect x="477" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="68" width="18" height="11" fill="rgb(254,254,254)"/><rect x="515" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="68" width="18" height="11" fill="rgb(254,254,254)"/><rect x="553" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="68" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="68" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="68" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="68" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="80" width="18" height="11" fill="rgb(230,237,253)"/><rect x="97" y="80" width="18" height="11" fill="rgb(222,139,77)"/><rect x="116" y="80" width="18" height="11" fill="rgb(79,131,247)"/><rect x="135" y="80" width="18" height="11" fill="rgb(251,241,234)"/><rect x="154" y="80" width="18" height="11" fill="rgb(111,154,248)"/><rect x="173" y="80" width="18" height="11" fill="rgb(151,182,250)"/><rect x="192" y="80" width="18" height="11" fill="rgb(165,191,251)"/><rect x="211" y="80" width="18" height="11" fill="rgb(102,148,248)"/><rect x="230" y="80" width="18" height="11" fill="rgb(202,218,252)"/><rect x="249" y="80" width="18" height="11" fill="rgb(86,136,247)"/><rect x="268" y="80" width="18" height="11" fill="rgb(225,234,253)"/><rect x="287" y="80" width="18" height="11" fill="rgb(80,132,247)"/><rect x="306" y="80" width="18" height="11" fill="rgb(238,243,254)"/><rect x="325" y="80" width="18" height="11" fill="rgb(78,131,247)"/><rect x="344" y="80" width="18" height="11" fill="rgb(245,248,254)"/><rect x="363" y="80" width="18" height="11" fill="rgb(78,131,247)"/><rect x="382" y="80" width="18" height="11" fill="rgb(249,251,254)"/><rect x="401" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="420" y="80" width="18" height="11" fill="rgb(252,252,254)"/><rect x="439" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="80" width="18" height="11" fill="rgb(253,253,254)"/><rect x="477" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="80" width="18" height="11" fill="rgb(254,254,254)"/><rect x="515" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="80" width="18" height="11" fill="rgb(254,254,254)"/><rect x="553" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="80" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="80" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="80" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="80" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="92" width="18" height="11" fill="rgb(229,166,119)"/><rect x="97" y="92" width="18" height="11" fill="rgb(233,178,137)"/><rect x="116" y="92" width="18" height="11" fill="rgb(117,158,249)"/><rect x="135" y="92" width="18" height="11" fill="rgb(234,181,142)"/><rect x="154" y="92" width="18" height="11" fill="rgb(86,136,247)"/><rect x="173" y="92" width="18" height="11" fill="rgb(201,217,252)"/><rect x="192" y="92" width="18" height="11" fill="rgb(139,173,250)"/><rect x="211" y="92" width="18" height="11" fill="rgb(121,160,249)"/><rect x="230" y="92" width="18" height="11" fill="rgb(186,206,252)"/><rect x="249" y="92" width="18" height="11" fill="rgb(92,140,247)"/><rect x="268" y="92" width="18" height="11" fill="rgb(215,227,253)"/><rect x="287" y="92" width="18" height="11" fill="rgb(82,134,247)"/><rect x="306" y="92" width="18" height="11" fill="rgb(232,239,254)"/><rect x="325" y="92" width="18" height="11" fill="rgb(79,131,247)"/><rect x="344" y="92" width="18" height="11" fill="rgb(242,246,254)"/><rect x="363" y="92" width="18" height="11" fill="rgb(78,131,247)"/><rect x="382" y="92" width="18" height="11" fill="rgb(247,250,254)"/><rect x="401" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="420" y="92" width="18" height="11" fill="rgb(251,252,254)"/><rect x="439" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="92" width="18" height="11" fill="rgb(252,253,254)"/><rect x="477" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="92" width="18" height="11" fill="rgb(253,254,254)"/><rect x="515" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="92" width="18" height="11" fill="rgb(254,254,254)"/><rect x="553" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="92" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="92" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="92" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="92" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="104" width="18" height="11" fill="rgb(223,143,83)"/><rect x="97" y="104" width="18" height="11" fill="rgb(204,219,252)"/><rect x="116" y="104" width="18" height="11" fill="rgb(197,214,252)"/><rect x="135" y="104" width="18" height="11" fill="rgb(223,144,85)"/><rect x="154" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="173" y="104" width="18" height="11" fill="rgb(254,253,253)"/><rect x="192" y="104" width="18" height="11" fill="rgb(117,158,249)"/><rect x="211" y="104" width="18" height="11" fill="rgb(143,176,250)"/><rect x="230" y="104" width="18" height="11" fill="rgb(170,195,251)"/><rect x="249" y="104" width="18" height="11" fill="rgb(99,146,248)"/><rect x="268" y="104" width="18" height="11" fill="rgb(205,220,252)"/><rect x="287" y="104" width="18" height="11" fill="rgb(85,135,247)"/><rect x="306" y="104" width="18" height="11" fill="rgb(227,235,253)"/><rect x="325" y="104" width="18" height="11" fill="rgb(80,132,247)"/><rect x="344" y="104" width="18" height="11" fill="rgb(239,243,254)"/><rect x="363" y="104" width="18" height="11" fill="rgb(78,131,247)"/><rect x="382" y="104" width="18" height="11" fill="rgb(246,248,254)"/><rect x="401" y="104" width="18" height="11" fill="rgb(78,131,247)"/><rect x="420" y="104" width="18" height="11" fill="rgb(250,251,254)"/><rect x="439" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="104" width="18" height="11" fill="rgb(252,253,254)"/><rect x="477" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="104" width="18" height="11" fill="rgb(253,253,254)"/><rect x="515" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="104" width="18" height="11" fill="rgb(254,254,254)"/><rect x="553" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="104" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="104" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="104" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="104" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="116" width="18" height="11" fill="rgb(245,222,204)"/><rect x="97" y="116" width="18" height="11" fill="rgb(85,135,247)"/><rect x="116" y="116" width="18" height="11" fill="rgb(247,228,213)"/><rect x="135" y="116" width="18" height="11" fill="rgb(222,141,80)"/><rect x="154" y="116" width="18" height="11" fill="rgb(87,137,247)"/><rect x="173" y="116" width="18" height="11" fill="rgb(244,217,197)"/><rect x="192" y="116" width="18" height="11" fill="rgb(100,146,248)"/><rect x="211" y="116" width="18" height="11" fill="rgb(169,195,251)"/><rect x="230" y="116" width="18" height="11" fill="rgb(155,184,250)"/><rect x="249" y="116" width="18" height="11" fill="rgb(109,152,248)"/><rect x="268" y="116" width="18" height="11" fill="rgb(196,213,252)"/><rect x="287" y="116" width="18" height="11" fill="rgb(88,137,247)"/><rect x="306" y="116" width="18" height="11" fill="rgb(221,231,253)"/><rect x="325" y="116" width="18" height="11" fill="rgb(81,133,247)"/><rect x="344" y="116" width="18" height="11" fill="rgb(236,241,254)"/><rect x="363" y="116" width="18" height="11" fill="rgb(79,131,247)"/><rect x="382" y="116" width="18" height="11" fill="rgb(244,247,254)"/><rect x="401" y="116" width="18" height="11" fill="rgb(78,131,247)"/><rect x="420" y="116" width="18" height="11" fill="rgb(249,250,254)"/><rect x="439" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="116" width="18" height="11" fill="rgb(251,252,254)"/><rect x="477" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="116" width="18" height="11" fill="rgb(253,253,254)"/><rect x="515" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="116" width="18" height="11" fill="rgb(253,254,254)"/><rect x="553" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="116" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="116" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="116" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="116" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="128" width="18" height="11" fill="rgb(138,173,249)"/><rect x="97" y="128" width="18" height="11" fill="rgb(121,161,249)"/><rect x="116" y="128" width="18" height="11" fill="rgb(231,171,126)"/><rect x="135" y="128" width="18" height="11" fill="rgb(231,173,129)"/><rect x="154" y="128" width="18" height="11" fill="rgb(113,155,248)"/><rect x="173" y="128" width="18" height="11" fill="rgb(235,185,147)"/><rect x="192" y="128" width="18" height="11" fill="rgb(87,137,247)"/><rect x="211" y="128" width="18" height="11" fill="rgb(198,215,252)"/><rect x="230" y="128" width="18" height="11" fill="rgb(141,175,250)"/><rect x="249" y="128" width="18" height="11" fill="rgb(119,160,249)"/><rect x="268" y="128" width="18" height="11" fill="rgb(187,207,252)"/><rect x="287" y="128" width="18" height="11" fill="rgb(91,140,247)"/><rect x="306" y="128" width="18" height="11" fill="rgb(216,227,253)"/><rect x="325" y="128" width="18" height="11" fill="rgb(82,133,247)"/><rect x="344" y="128" width="18" height="11" fill="rgb(233,239,254)"/><rect x="363" y="128" width="18" height="11" fill="rgb(79,131,247)"/><rect x="382" y="128" width="18" height="11" fill="rgb(242,246,254)"/><rect x="401" y="128" width="18" height="11" fill="rgb(78,131,247)"/><rect x="420" y="128" width="18" height="11" fill="rgb(248,250,254)"/><rect x="439" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="458" y="128" width="18" height="11" fill="rgb(251,252,254)"/><rect x="477" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="128" width="18" height="11" fill="rgb(252,253,254)"/><rect x="515" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="128" width="18" height="11" fill="rgb(253,254,254)"/><rect x="553" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="128" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="128" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="128" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="128" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="140" width="18" height="11" fill="rgb(80,132,247)"/><rect x="97" y="140" width="18" height="11" fill="rgb(250,238,228)"/><rect x="116" y="140" width="18" height="11" fill="rgb(222,141,79)"/><rect x="135" y="140" width="18" height="11" fill="rgb(247,230,216)"/><rect x="154" y="140" width="18" height="11" fill="rgb(153,183,250)"/><rect x="173" y="140" width="18" height="11" fill="rgb(227,159,108)"/><rect x="192" y="140" width="18" height="11" fill="rgb(80,132,247)"/><rect x="211" y="140" width="18" height="11" fill="rgb(228,236,253)"/><rect x="230" y="140" width="18" height="11" fill="rgb(128,165,249)"/><rect x="249" y="140" width="18" height="11" fill="rgb(131,168,249)"/><rect x="268" y="140" width="18" height="11" fill="rgb(178,201,251)"/><rect x="287" y="140" width="18" height="11" fill="rgb(95,143,248)"/><rect x="306" y="140" width="18" height="11" fill="rgb(210,223,253)"/><rect x="325" y="140" width="18" height="11" fill="rgb(83,134,247)"/><rect x="344" y="140" width="18" height="11" fill="rgb(229,237,253)"/><rect x="363" y="140" width="18" height="11" fill="rgb(79,132,247)"/><rect x="382" y="140" width="18" height="11" fill="rgb(240,245,254)"/><rect x="401" y="140" width="18" height="11" fill="rgb(78,131,247)"/><rect x="420" y="140" width="18" height="11" fill="rgb(247,249,254)"/><rect x="439" y="140" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="140" width="18" height="11" fill="rgb(250,251,254)"/><rect x="477" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="140" width="18" height="11" fill="rgb(252,253,254)"/><rect x="515" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="140" width="18" height="11" fill="rgb(253,254,254)"/><rect x="553" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="140" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="140" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="140" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="140" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="152" width="18" height="11" fill="rgb(182,203,251)"/><rect x="97" y="152" width="18" height="11" fill="rgb(224,148,91)"/><rect x="116" y="152" width="18" height="11" fill="rgb(223,145,86)"/><rect x="135" y="152" width="18" height="11" fill="rgb(194,212,252)"/><rect x="154" y="152" width="18" height="11" fill="rgb(203,218,252)"/><rect x="173" y="152" width="18" height="11" fill="rgb(223,143,83)"/><rect x="192" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="211" y="152" width="18" height="11" fill="rgb(254,251,249)"/><rect x="230" y="152" width="18" height="11" fill="rgb(116,157,249)"/><rect x="249" y="152" width="18" height="11" fill="rgb(145,177,250)"/><rect x="268" y="152" width="18" height="11" fill="rgb(169,194,251)"/><rect x="287" y="152" width="18" height="11" fill="rgb(100,146,248)"/><rect x="306" y="152" width="18" height="11" fill="rgb(205,220,252)"/><rect x="325" y="152" width="18" height="11" fill="rgb(85,135,247)"/><rect x="344" y="152" width="18" height="11" fill="rgb(226,235,253)"/><rect x="363" y="152" width="18" height="11" fill="rgb(80,132,247)"/><rect x="382" y="152" width="18" height="11" fill="rgb(239,243,254)"/><rect x="401" y="152" width="18" height="11" fill="rgb(78,131,247)"/><rect x="420" y="152" width="18" height="11" fill="rgb(246,248,254)"/><rect x="439" y="152" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="152" width="18" height="11" fill="rgb(249,251,254)"/><rect x="477" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="152" width="18" height="11" fill="rgb(252,253,254)"/><rect x="515" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="152" width="18" height="11" fill="rgb(253,253,254)"/><rect x="553" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="152" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="152" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="152" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="152" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="164" width="18" height="11" fill="rgb(236,191,157)"/><rect x="97" y="164" width="18" height="11" fill="rgb(227,157,104)"/><rect x="116" y="164" width="18" height="11" fill="rgb(234,183,145)"/><rect x="135" y="164" width="18" height="11" fill="rgb(115,156,248)"/><rect x="154" y="164" width="18" height="11" fill="rgb(254,252,251)"/><rect x="173" y="164" width="18" height="11" fill="rgb(221,138,75)"/><rect x="192" y="164" width="18" height="11" fill="rgb(81,133,247)"/><rect x="211" y="164" width="18" height="11" fill="rgb(248,231,218)"/><rect x="230" y="164" width="18" height="11" fill="rgb(106,150,248)"/><rect x="249" y="164" width="18" height="11" fill="rgb(159,187,250)"/><rect x="268" y="164" width="18" height="11" fill="rgb(160,188,250)"/><rect x="287" y="164" width="18" height="11" fill="rgb(105,150,248)"/><rect x="306" y="164" width="18" height="11" fill="rgb(200,216,252)"/><rect x="325" y="164" width="18" height="11" fill="rgb(86,137,247)"/><rect x="344" y="164" width="18" height="11" fill="rgb(223,233,253)"/><rect x="363" y="164" width="18" height="11" fill="rgb(80,132,247)"/><rect x="382" y="164" width="18" height="11" fill="rgb(237,242,254)"/><rect x="401" y="164" width="18" height="11" fill="rgb(79,131,247)"/><rect x="420" y="164" width="18" height="11" fill="rgb(245,248,254)"/><rect x="439" y="164" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="164" width="18" height="11" fill="rgb(249,251,254)"/><rect x="477" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="164" width="18" height="11" fill="rgb(251,252,254)"/><rect x="515" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="164" width="18" height="11" fill="rgb(253,253,254)"/><rect x="553" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="164" width="18" height="11" fill="rgb(254,254,254)"/><rect x="591" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="164" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="164" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="164" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="176" width="18" height="11" fill="rgb(221,138,75)"/><rect x="97" y="176" width="18" height="11" fill="rgb(254,254,254)"/><rect x="116" y="176" width="18" height="11" fill="rgb(251,243,237)"/><rect x="135" y="176" width="18" height="11" fill="rgb(79,131,247)"/><rect x="154" y="176" width="18" height="11" fill="rgb(244,216,195)"/><rect x="173" y="176" width="18" height="11" fill="rgb(223,145,85)"/><rect x="192" y="176" width="18" height="11" fill="rgb(91,139,247)"/><rect x="211" y="176" width="18" height="11" fill="rgb(242,211,187)"/><rect x="230" y="176" width="18" height="11" fill="rgb(97,144,248)"/><rect x="249" y="176" width="18" height="11" fill="rgb(174,198,251)"/><rect x="268" y="176" width="18" height="11" fill="rgb(152,183,250)"/><rect x="287" y="176" width="18" height="11" fill="rgb(110,153,248)"/><rect x="306" y="176" width="18" height="11" fill="rgb(194,212,252)"/><rect x="325" y="176" width="18" height="11" fill="rgb(88,138,247)"/><rect x="344" y="176" width="18" height="11" fill="rgb(220,230,253)"/><rect x="363" y="176" width="18" height="11" fill="rgb(81,133,247)"/><rect x="382" y="176" width="18" height="11" fill="rgb(235,241,254)"/><rect x="401" y="176" width="18" height="11" fill="rgb(79,131,247)"/><rect x="420" y="176" width="18" height="11" fill="rgb(244,247,254)"/><rect x="439" y="176" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="176" width="18" height="11" fill="rgb(248,250,254)"/><rect x="477" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="176" width="18" height="11" fill="rgb(251,252,254)"/><rect x="515" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="176" width="18" height="11" fill="rgb(253,253,254)"/><rect x="553" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="176" width="18" height="11" fill="rgb(253,254,254)"/><rect x="591" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="176" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="176" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="176" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="188" width="18" height="11" fill="rgb(237,192,158)"/><rect x="97" y="188" width="18" height="11" fill="rgb(105,150,248)"/><rect x="116" y="188" width="18" height="11" fill="rgb(175,199,251)"/><rect x="135" y="188" width="18" height="11" fill="rgb(96,144,248)"/><rect x="154" y="188" width="18" height="11" fill="rgb(234,184,146)"/><rect x="173" y="188" width="18" height="11" fill="rgb(228,162,112)"/><rect x="192" y="188" width="18" height="11" fill="rgb(105,150,248)"/><rect x="211" y="188" width="18" height="11" fill="rgb(237,192,159)"/><rect x="230" y="188" width="18" height="11" fill="rgb(90,139,247)"/><rect x="249" y="188" width="18" height="11" fill="rgb(190,210,252)"/><rect x="268" y="188" width="18" height="11" fill="rgb(144,177,250)"/><rect x="287" y="188" width="18" height="11" fill="rgb(116,158,249)"/><rect x="306" y="188" width="18" height="11" fill="rgb(189,209,252)"/><rect x="325" y="188" width="18" height="11" fill="rgb(90,139,247)"/><rect x="344" y="188" width="18" height="11" fill="rgb(217,228,253)"/><rect x="363" y="188" width="18" height="11" fill="rgb(82,133,247)"/><rect x="382" y="188" width="18" height="11" fill="rgb(233,240,254)"/><rect x="401" y="188" width="18" height="11" fill="rgb(79,131,247)"/><rect x="420" y="188" width="18" height="11" fill="rgb(243,246,254)"/><rect x="439" y="188" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="188" width="18" height="11" fill="rgb(248,250,254)"/><rect x="477" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="496" y="188" width="18" height="11" fill="rgb(251,252,254)"/><rect x="515" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="188" width="18" height="11" fill="rgb(252,253,254)"/><rect x="553" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="188" width="18" height="11" fill="rgb(253,254,254)"/><rect x="591" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="188" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="188" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="188" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="200" width="18" height="11" fill="rgb(180,202,251)"/><rect x="97" y="200" width="18" height="11" fill="rgb(94,142,248)"/><rect x="116" y="200" width="18" height="11" fill="rgb(103,148,248)"/><rect x="135" y="200" width="18" height="11" fill="rgb(163,190,251)"/><rect x="154" y="200" width="18" height="11" fill="rgb(227,158,107)"/><rect x="173" y="200" width="18" height="11" fill="rgb(236,189,153)"/><rect x="192" y="200" width="18" height="11" fill="rgb(124,163,249)"/><rect x="211" y="200" width="18" height="11" fill="rgb(232,176,133)"/><rect x="230" y="200" width="18" height="11" fill="rgb(84,135,247)"/><rect x="249" y="200" width="18" height="11" fill="rgb(207,221,252)"/><rect x="268" y="200" width="18" height="11" fill="rgb(136,172,249)"/><rect x="287" y="200" width="18" height="11" fill="rgb(123,162,249)"/><rect x="306" y="200" width="18" height="11" fill="rgb(184,205,251)"/><rect x="325" y="200" width="18" height="11" fill="rgb(92,141,247)"/><rect x="344" y="200" width="18" height="11" fill="rgb(214,226,253)"/><rect x="363" y="200" width="18" height="11" fill="rgb(82,134,247)"/><rect x="382" y="200" width="18" height="11" fill="rgb(232,238,254)"/><rect x="401" y="200" width="18" height="11" fill="rgb(79,131,247)"/><rect x="420" y="200" width="18" height="11" fill="rgb(242,245,254)"/><rect x="439" y="200" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="200" width="18" height="11" fill="rgb(247,249,254)"/><rect x="477" y="200" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="200" width="18" height="11" fill="rgb(250,252,254)"/><rect x="515" y="200" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="200" width="18" height="11" fill="rgb(252,253,254)"/><rect x="553" y="200" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="200" width="18" height="11" fill="rgb(253,254,254)"/><rect x="591" y="200" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="200" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="200" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="200" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="200" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="212" width="18" height="11" fill="rgb(79,132,247)"/><rect x="97" y="212" width="18" height="11" fill="rgb(230,238,253)"/><rect x="116" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="135" y="212" width="18" height="11" fill="rgb(254,252,251)"/><rect x="154" y="212" width="18" height="11" fill="rgb(223,143,82)"/><rect x="173" y="212" width="18" height="11" fill="rgb(245,222,204)"/><rect x="192" y="212" width="18" height="11" fill="rgb(147,179,250)"/><rect x="211" y="212" width="18" height="11" fill="rgb(228,162,112)"/><rect x="230" y="212" width="18" height="11" fill="rgb(80,132,247)"/><rect x="249" y="212" width="18" height="11" fill="rgb(224,233,253)"/><rect x="268" y="212" width="18" height="11" fill="rgb(129,167,249)"/><rect x="287" y="212" width="18" height="11" fill="rgb(130,167,249)"/><rect x="306" y="212" width="18" height="11" fill="rgb(179,201,251)"/><rect x="325" y="212" width="18" height="11" fill="rgb(95,142,248)"/><rect x="344" y="212" width="18" height="11" fill="rgb(211,224,253)"/><rect x="363" y="212" width="18" height="11" fill="rgb(83,134,247)"/><rect x="382" y="212" width="18" height="11" fill="rgb(230,237,253)"/><rect x="401" y="212" width="18" height="11" fill="rgb(79,132,247)"/><rect x="420" y="212" width="18" height="11" fill="rgb(241,245,254)"/><rect x="439" y="212" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="212" width="18" height="11" fill="rgb(247,249,254)"/><rect x="477" y="212" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="212" width="18" height="11" fill="rgb(250,251,254)"/><rect x="515" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="212" width="18" height="11" fill="rgb(252,253,254)"/><rect x="553" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="212" width="18" height="11" fill="rgb(253,254,254)"/><rect x="591" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="212" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="212" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="212" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="224" width="18" height="11" fill="rgb(140,174,250)"/><rect x="97" y="224" width="18" height="11" fill="rgb(229,166,118)"/><rect x="116" y="224" width="18" height="11" fill="rgb(107,151,248)"/><rect x="135" y="224" width="18" height="11" fill="rgb(236,191,156)"/><rect x="154" y="224" width="18" height="11" fill="rgb(221,138,75)"/><rect x="173" y="224" width="18" height="11" fill="rgb(249,251,254)"/><rect x="192" y="224" width="18" height="11" fill="rgb(174,198,251)"/><rect x="211" y="224" width="18" height="11" fill="rgb(225,151,95)"/><rect x="230" y="224" width="18" height="11" fill="rgb(78,131,247)"/><rect x="249" y="224" width="18" height="11" fill="rgb(242,246,254)"/><rect x="268" y="224" width="18" height="11" fill="rgb(122,162,249)"/><rect x="287" y="224" width="18" height="11" fill="rgb(137,172,249)"/><rect x="306" y="224" width="18" height="11" fill="rgb(174,198,251)"/><rect x="325" y="224" width="18" height="11" fill="rgb(97,144,248)"/><rect x="344" y="224" width="18" height="11" fill="rgb(208,222,252)"/><rect x="363" y="224" width="18" height="11" fill="rgb(84,135,247)"/><rect x="382" y="224" width="18" height="11" fill="rgb(228,236,253)"/><rect x="401" y="224" width="18" height="11" fill="rgb(80,132,247)"/><rect x="420" y="224" width="18" height="11" fill="rgb(240,244,254)"/><rect x="439" y="224" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="224" width="18" height="11" fill="rgb(246,249,254)"/><rect x="477" y="224" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="224" width="18" height="11" fill="rgb(250,251,254)"/><rect x="515" y="224" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="224" width="18" height="11" fill="rgb(252,253,254)"/><rect x="553" y="224" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="224" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="224" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="224" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="224" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="224" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="224" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="236" width="18" height="11" fill="rgb(245,221,203)"/><rect x="97" y="236" width="18" height="11" fill="rgb(223,143,83)"/><rect x="116" y="236" width="18" height="11" fill="rgb(181,203,251)"/><rect x="135" y="236" width="18" height="11" fill="rgb(224,149,91)"/><rect x="154" y="236" width="18" height="11" fill="rgb(223,145,86)"/><rect x="173" y="236" width="18" height="11" fill="rgb(194,212,252)"/><rect x="192" y="236" width="18" height="11" fill="rgb(203,218,252)"/><rect x="211" y="236" width="18" height="11" fill="rgb(223,143,83)"/><rect x="230" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="249" y="236" width="18" height="11" fill="rgb(254,251,249)"/><rect x="268" y="236" width="18" height="11" fill="rgb(116,157,249)"/><rect x="287" y="236" width="18" height="11" fill="rgb(145,177,250)"/><rect x="306" y="236" width="18" height="11" fill="rgb(169,194,251)"/><rect x="325" y="236" width="18" height="11" fill="rgb(100,146,248)"/><rect x="344" y="236" width="18" height="11" fill="rgb(205,220,252)"/><rect x="363" y="236" width="18" height="11" fill="rgb(85,135,247)"/><rect x="382" y="236" width="18" height="11" fill="rgb(226,235,253)"/><rect x="401" y="236" width="18" height="11" fill="rgb(80,132,247)"/><rect x="420" y="236" width="18" height="11" fill="rgb(239,243,254)"/><rect x="439" y="236" width="18" height="11" fill="rgb(78,131,247)"/><rect x="458" y="236" width="18" height="11" fill="rgb(246,248,254)"/><rect x="477" y="236" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="236" width="18" height="11" fill="rgb(249,251,254)"/><rect x="515" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="236" width="18" height="11" fill="rgb(252,253,254)"/><rect x="553" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="236" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="236" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="236" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="236" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="248" width="18" height="11" fill="rgb(223,143,82)"/><rect x="97" y="248" width="18" height="11" fill="rgb(245,222,205)"/><rect x="116" y="248" width="18" height="11" fill="rgb(250,239,230)"/><rect x="135" y="248" width="18" height="11" fill="rgb(222,139,77)"/><rect x="154" y="248" width="18" height="11" fill="rgb(228,163,113)"/><rect x="173" y="248" width="18" height="11" fill="rgb(146,178,250)"/><rect x="192" y="248" width="18" height="11" fill="rgb(234,240,254)"/><rect x="211" y="248" width="18" height="11" fill="rgb(222,139,76)"/><rect x="230" y="248" width="18" height="11" fill="rgb(79,131,247)"/><rect x="249" y="248" width="18" height="11" fill="rgb(250,239,231)"/><rect x="268" y="248" width="18" height="11" fill="rgb(110,153,248)"/><rect x="287" y="248" width="18" height="11" fill="rgb(153,183,250)"/><rect x="306" y="248" width="18" height="11" fill="rgb(164,191,251)"/><rect x="325" y="248" width="18" height="11" fill="rgb(103,148,248)"/><rect x="344" y="248" width="18" height="11" fill="rgb(202,218,252)"/><rect x="363" y="248" width="18" height="11" fill="rgb(86,136,247)"/><rect x="382" y="248" width="18" height="11" fill="rgb(225,234,253)"/><rect x="401" y="248" width="18" height="11" fill="rgb(80,132,247)"/><rect x="420" y="248" width="18" height="11" fill="rgb(238,243,254)"/><rect x="439" y="248" width="18" height="11" fill="rgb(79,131,247)"/><rect x="458" y="248" width="18" height="11" fill="rgb(245,248,254)"/><rect x="477" y="248" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="248" width="18" height="11" fill="rgb(249,251,254)"/><rect x="515" y="248" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="248" width="18" height="11" fill="rgb(251,252,254)"/><rect x="553" y="248" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="248" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="248" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="248" width="18" height="11" fill="rgb(254,254,254)"/><rect x="629" y="248" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="248" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="248" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="260" width="18" height="11" fill="rgb(230,167,120)"/><rect x="97" y="260" width="18" height="11" fill="rgb(138,173,249)"/><rect x="116" y="260" width="18" height="11" fill="rgb(233,180,139)"/><rect x="135" y="260" width="18" height="11" fill="rgb(229,165,117)"/><rect x="154" y="260" width="18" height="11" fill="rgb(236,190,155)"/><rect x="173" y="260" width="18" height="11" fill="rgb(108,151,248)"/><rect x="192" y="260" width="18" height="11" fill="rgb(253,248,244)"/><rect x="211" y="260" width="18" height="11" fill="rgb(221,138,75)"/><rect x="230" y="260" width="18" height="11" fill="rgb(82,134,247)"/><rect x="249" y="260" width="18" height="11" fill="rgb(247,228,214)"/><rect x="268" y="260" width="18" height="11" fill="rgb(105,149,248)"/><rect x="287" y="260" width="18" height="11" fill="rgb(161,189,250)"/><rect x="306" y="260" width="18" height="11" fill="rgb(159,188,250)"/><rect x="325" y="260" width="18" height="11" fill="rgb(106,150,248)"/><rect x="344" y="260" width="18" height="11" fill="rgb(199,215,252)"/><rect x="363" y="260" width="18" height="11" fill="rgb(87,137,247)"/><rect x="382" y="260" width="18" height="11" fill="rgb(223,232,253)"/><rect x="401" y="260" width="18" height="11" fill="rgb(81,132,247)"/><rect x="420" y="260" width="18" height="11" fill="rgb(237,242,254)"/><rect x="439" y="260" width="18" height="11" fill="rgb(79,131,247)"/><rect x="458" y="260" width="18" height="11" fill="rgb(244,247,254)"/><rect x="477" y="260" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="260" width="18" height="11" fill="rgb(249,251,254)"/><rect x="515" y="260" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="260" width="18" height="11" fill="rgb(251,252,254)"/><rect x="553" y="260" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="260" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="260" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="260" width="18" height="11" fill="rgb(253,254,254)"/><rect x="629" y="260" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="260" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="260" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="272" width="18" height="11" fill="rgb(228,236,253)"/><rect x="97" y="272" width="18" height="11" fill="rgb(80,132,247)"/><rect x="116" y="272" width="18" height="11" fill="rgb(223,144,84)"/><rect x="135" y="272" width="18" height="11" fill="rgb(244,219,200)"/><rect x="154" y="272" width="18" height="11" fill="rgb(246,223,206)"/><rect x="173" y="272" width="18" height="11" fill="rgb(84,135,247)"/><rect x="192" y="272" width="18" height="11" fill="rgb(247,227,212)"/><rect x="211" y="272" width="18" height="11" fill="rgb(222,141,80)"/><rect x="230" y="272" width="18" height="11" fill="rgb(87,137,247)"/><rect x="249" y="272" width="18" height="11" fill="rgb(244,217,197)"/><rect x="268" y="272" width="18" height="11" fill="rgb(100,146,248)"/><rect x="287" y="272" width="18" height="11" fill="rgb(169,195,251)"/><rect x="306" y="272" width="18" height="11" fill="rgb(155,184,250)"/><rect x="325" y="272" width="18" height="11" fill="rgb(109,152,248)"/><rect x="344" y="272" width="18" height="11" fill="rgb(196,213,252)"/><rect x="363" y="272" width="18" height="11" fill="rgb(88,137,247)"/><rect x="382" y="272" width="18" height="11" fill="rgb(221,231,253)"/><rect x="401" y="272" width="18" height="11" fill="rgb(81,133,247)"/><rect x="420" y="272" width="18" height="11" fill="rgb(236,241,254)"/><rect x="439" y="272" width="18" height="11" fill="rgb(79,131,247)"/><rect x="458" y="272" width="18" height="11" fill="rgb(244,247,254)"/><rect x="477" y="272" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="272" width="18" height="11" fill="rgb(249,250,254)"/><rect x="515" y="272" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="272" width="18" height="11" fill="rgb(251,252,254)"/><rect x="553" y="272" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="272" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="272" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="272" width="18" height="11" fill="rgb(253,254,254)"/><rect x="629" y="272" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="272" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="272" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="284" width="18" height="11" fill="rgb(93,141,248)"/><rect x="97" y="284" width="18" height="11" fill="rgb(182,204,251)"/><rect x="116" y="284" width="18" height="11" fill="rgb(222,142,81)"/><rect x="135" y="284" width="18" height="11" fill="rgb(211,224,253)"/><rect x="154" y="284" width="18" height="11" fill="rgb(247,249,254)"/><rect x="173" y="284" width="18" height="11" fill="rgb(78,131,247)"/><rect x="192" y="284" width="18" height="11" fill="rgb(241,208,182)"/><rect x="211" y="284" width="18" height="11" fill="rgb(224,148,90)"/><rect x="230" y="284" width="18" height="11" fill="rgb(94,142,248)"/><rect x="249" y="284" width="18" height="11" fill="rgb(241,206,180)"/><rect x="268" y="284" width="18" height="11" fill="rgb(95,143,248)"/><rect x="287" y="284" width="18" height="11" fill="rgb(178,201,251)"/><rect x="306" y="284" width="18" height="11" fill="rgb(150,181,250)"/><rect x="325" y="284" width="18" height="11" fill="rgb(112,154,248)"/><rect x="344" y="284" width="18" height="11" fill="rgb(193,211,252)"/><rect x="363" y="284" width="18" height="11" fill="rgb(89,138,247)"/><rect x="382" y="284" width="18" height="11" fill="rgb(219,230,253)"/><rect x="401" y="284" width="18" height="11" fill="rgb(81,133,247)"/><rect x="420" y="284" width="18" height="11" fill="rgb(235,241,254)"/><rect x="439" y="284" width="18" height="11" fill="rgb(79,131,247)"/><rect x="458" y="284" width="18" height="11" fill="rgb(243,247,254)"/><rect x="477" y="284" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="284" width="18" height="11" fill="rgb(248,250,254)"/><rect x="515" y="284" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="284" width="18" height="11" fill="rgb(251,252,254)"/><rect x="553" y="284" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="284" width="18" height="11" fill="rgb(253,253,254)"/><rect x="591" y="284" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="284" width="18" height="11" fill="rgb(253,254,254)"/><rect x="629" y="284" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="284" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="284" width="18" height="11" fill="rgb(78,130,247)"/><rect x="78" y="296" width="18" height="11" fill="rgb(107,151,248)"/><rect x="97" y="296" width="18" height="11" fill="rgb(236,191,156)"/><rect x="116" y="296" width="18" height="11" fill="rgb(232,175,131)"/><rect x="135" y="296" width="18" height="11" fill="rgb(126,164,249)"/><rect x="154" y="296" width="18" height="11" fill="rgb(193,211,252)"/><rect x="173" y="296" width="18" height="11" fill="rgb(89,138,247)"/><rect x="192" y="296" width="18" height="11" fill="rgb(236,189,154)"/><rect x="211" y="296" width="18" height="11" fill="rgb(227,158,106)"/><rect x="230" y="296" width="18" height="11" fill="rgb(102,147,248)"/><rect x="249" y="296" width="18" height="11" fill="rgb(238,196,164)"/><rect x="268" y="296" width="18" height="11" fill="rgb(91,140,247)"/><rect x="287" y="296" width="18" height="11" fill="rgb(187,207,252)"/><rect x="306" y="296" width="18" height="11" fill="rgb(146,178,250)"/><rect x="325" y="296" width="18" height="11" fill="rgb(115,157,248)"/><rect x="344" y="296" width="18" height="11" fill="rgb(190,209,252)"/><rect x="363" y="296" width="18" height="11" fill="rgb(90,139,247)"/><rect x="382" y="296" width="18" height="11" fill="rgb(218,229,253)"/><rect x="401" y="296" width="18" height="11" fill="rgb(82,133,247)"/><rect x="420" y="296" width="18" height="11" fill="rgb(234,240,254)"/><rect x="439" y="296" width="18" height="11" fill="rgb(79,131,247)"/><rect x="458" y="296" width="18" height="11" fill="rgb(243,246,254)"/><rect x="477" y="296" width="18" height="11" fill="rgb(78,131,247)"/><rect x="496" y="296" width="18" height="11" fill="rgb(248,250,254)"/><rect x="515" y="296" width="18" height="11" fill="rgb(78,130,247)"/><rect x="534" y="296" width="18" height="11" fill="rgb(251,252,254)"/><rect x="553" y="296" width="18" height="11" fill="rgb(78,130,247)"/><rect x="572" y="296" width="18" height="11" fill="rgb(252,253,254)"/><rect x="591" y="296" width="18" height="11" fill="rgb(78,130,247)"/><rect x="610" y="296" width="18" height="11" fill="rgb(253,254,254)"/><rect x="629" y="296" width="18" height="11" fill="rgb(78,130,247)"/><rect x="648" y="296" width="18" height="11" fill="rgb(254,254,254)"/><rect x="667" y="296" width="18" height="11" fill="rgb(78,130,247)"/><text x="68" y="53" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">pos=0</text><text x="68" y="125" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">pos=6</text><text x="68" y="185" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">pos=11</text><text x="68" y="245" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">pos=16</text><text x="68" y="305" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">pos=21</text><text x="87.5" y="36" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">0</text><text x="239.5" y="36" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">8</text><text x="391.5" y="36" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">16</text><text x="543.5" y="36" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">24</text><text x="676.5" y="36" text-anchor="middle" font-size="10.5" fill="#6b7785" font-weight="normal">31</text><text x="382" y="336" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">维度 j（偶数维 sin，奇数维 cos）</text><text x="16" y="176" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">位置</text><text x="708" y="64" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">+1</text><rect x="708" y="70" width="16" height="9" fill="rgb(78,130,247)"/><rect x="708" y="79" width="16" height="9" fill="rgb(96,143,248)"/><rect x="708" y="88" width="16" height="9" fill="rgb(115,157,248)"/><rect x="708" y="97" width="16" height="9" fill="rgb(134,170,249)"/><rect x="708" y="106" width="16" height="9" fill="rgb(152,183,250)"/><rect x="708" y="115" width="16" height="9" fill="rgb(171,196,251)"/><rect x="708" y="124" width="16" height="9" fill="rgb(189,209,252)"/><rect x="708" y="133" width="16" height="9" fill="rgb(208,222,252)"/><rect x="708" y="142" width="16" height="9" fill="rgb(227,235,253)"/><rect x="708" y="151" width="16" height="9" fill="rgb(245,248,254)"/><rect x="708" y="160" width="16" height="9" fill="rgb(253,248,245)"/><rect x="708" y="169" width="16" height="9" fill="rgb(249,236,226)"/><rect x="708" y="178" width="16" height="9" fill="rgb(246,224,207)"/><rect x="708" y="187" width="16" height="9" fill="rgb(242,212,188)"/><rect x="708" y="196" width="16" height="9" fill="rgb(239,199,170)"/><rect x="708" y="205" width="16" height="9" fill="rgb(235,187,151)"/><rect x="708" y="214" width="16" height="9" fill="rgb(232,175,132)"/><rect x="708" y="223" width="16" height="9" fill="rgb(228,163,113)"/><rect x="708" y="232" width="16" height="9" fill="rgb(225,150,94)"/><rect x="708" y="241" width="16" height="9" fill="rgb(221,138,75)"/><text x="708" y="264" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">−1</text><text x="400" y="352" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">左边低维振荡极快（波长 2π），右边高维几乎是直线。同一维度上相邻位置只差一个固定相移，</text><text x="400" y="374" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">这就是「相对位置可以线性表达」的来源，也是 RoPE 能把相对位置塞进旋转矩阵的前提。</text></svg><figcaption>每行是一个位置，每列是一个维度，颜色是 sin/cos 取值。这张表可以自己用十行 numpy 生成，生成一次比看十遍公式管用。</figcaption></figure>
+<pre><code>PE(pos, 2i)   = sin(pos / 10000^(2i/d))
+PE(pos, 2i+1) = cos(pos / 10000^(2i/d))</code></pre>
+<p>记 <code>ω_i = 1 / 10000^(2i/d)</code>，则第 i 组（第 2i 和第 2i+1 维）是：</p>
+<pre><code>[ sin(pos·ω_i), cos(pos·ω_i) ]</code></pre>
+<p>这是单位圆上的一个点，角度是 <code>pos·ω_i</code>。</p>
+<p><strong>偶数维和奇数维共享同一个频率</strong>，这一点常被忽略。d=512 时只有 256 个不同频率，两两配成 (sin, cos) 对。</p>
+<p>代码就三行：</p>
+<pre><code>angle = pos / np.power(10000.0, (2 * (idx // 2)) / d)
+pe[:, 0::2] = np.sin(angle[:, 0::2])
+pe[:, 1::2] = np.cos(angle[:, 1::2])</code></pre>
+<p>注意 <code>idx // 2</code>：第 0、1 维都用 i=0 的频率，第 2、3 维用 i=1，以此类推。</p>
+<hr>
+<h2 id='03-s7'>3. 为什么这样能表达相对位置</h2>
+<p>这是整套设计里最漂亮的一步，值得完整推一遍。</p>
+<p>对固定偏移 k，用和角公式：</p>
+<pre><code>sin(ω(pos+k)) = sin(ωpos)cos(ωk) + cos(ωpos)sin(ωk)
+cos(ω(pos+k)) = cos(ωpos)cos(ωk) − sin(ωpos)sin(ωk)</code></pre>
+<p>写成矩阵：</p>
+<pre><code>[ sin(ω(pos+k)) ]   [  cos(ωk)   sin(ωk) ] [ sin(ωpos) ]
+[ cos(ω(pos+k)) ] = [ −sin(ωk)   cos(ωk) ] [ cos(ωpos) ]</code></pre>
+<p>右边那个 2×2 矩阵是<strong>旋转矩阵 R(ωk)</strong>，它只依赖 k，不依赖 pos。</p>
+<p>于是对整条编码向量：</p>
+<pre><code>PE(pos + k) = M_k · PE(pos)
+其中 M_k = blockdiag( R(ω_1 k), R(ω_2 k), ..., R(ω_{d/2} k) )</code></pre>
+<p><strong>固定偏移 k 对应一个固定的线性变换 M_k。</strong> 这是正弦编码和&quot;直接把 pos 当特征&quot;最本质的区别——后者的差值 <code>(pos+k) − pos = k</code> 虽然也是常数，但它是加法关系，而注意力里能学的是<strong>双线性形式</strong>，乘法结构才对得上。</p>
+<h3 id='03-s8'>在注意力里它怎么起作用</h3>
+<p>输入是 <code>X_i = E_i + P_i</code>（词嵌入 + 位置编码）。展开分数：</p>
+<pre><code>S_ij = (E_i+P_i)Wq · (E_j+P_j)Wk
+     = E_i Wq Wkᵀ E_jᵀ        内容-内容
+     + E_i Wq Wkᵀ P_jᵀ        内容-位置
+     + P_i Wq Wkᵀ E_jᵀ        位置-内容
+     + P_i Wq Wkᵀ P_jᵀ        位置-位置</code></pre>
+<p>最后一项如果 <code>Wq Wkᵀ</code> 近似块对角（每个 2×2 块是旋转矩阵的缩放），就变成：</p>
+<pre><code>P_i Wq Wkᵀ P_jᵀ ≈ Σ_l c_l · R(ω_l(i−j)) 的某个元素</code></pre>
+<p><strong>只依赖 i−j。</strong> 论文附录明确说这是 hypothesis 而非定理：模型有<strong>能力</strong>学到这个结构，但不保证学到。这一点要诚实——正弦编码提供的是&quot;可表达性&quot;，不是&quot;必然性&quot;。</p>
+<hr>
+<h2 id='03-s9'>4. 为什么频率是几何级数</h2>
+<p><code>ω_i</code> 从 1 降到 1/10000，比值恒定。这模仿了二进制计数：</p>
+<ul><li>最低位每步翻转，负责区分相邻位置；</li><li>高位变化极慢，负责区分&quot;整体在第几段&quot;；</li><li>组合起来，有限的位数能表示任意大的数。</li></ul>
+<p>正弦版本是它的连续类比：低维（i 小）波长 2π，转得飞快；高维（i 大）波长 10000·2π，在 10000 个位置内才转一圈。</p>
+<p><code>demo_attention.py</code> 里的热力图就是这个结构：横轴位置、纵轴维度，低维是密集的条纹，高维几乎是横向的色带。</p>
+<p><strong>这个设计也带来了外推的可能性</strong>：训练时只见过 512 个位置，推理时可以算到 1024，因为函数对任意 pos 都有定义。但实践中外推效果很差——训练分布外的高维编码几乎不变，模型没见过这种组合。所以&quot;理论上可外推&quot;不等于&quot;实际能用&quot;。</p>
+<hr>
+<h2 id='03-s10'>5. 和其他方案对比</h2>
+<div class='tw'><table><thead><tr><th>方案</th><th>形式</th><th>相对位置</th><th>外推</th><th>用在哪</th></tr></thead><tbody><tr><td>正弦编码</td><td>固定函数，<strong>加</strong>到 embedding</td><td>隐式（线性变换）</td><td>理论可以，实际差</td><td>原论文</td></tr><tr><td>学习式</td><td>可训练查表 (max_len, d)</td><td>无显式结构</td><td>不能超过 max_len</td><td>BERT、GPT-2</td></tr><tr><td>RoPE</td><td>对 q、k <strong>施加旋转</strong></td><td>显式（内积只依赖相对）</td><td>配合插值可扩展</td><td>LLaMA、Qwen 等主流</td></tr><tr><td>ALiBi</td><td>给分数<strong>加</strong>线性偏置 −m·(i−j)</td><td>显式</td><td>好</td><td>BLOOM</td></tr></tbody></table></div>
+<h3 id='03-s11'>RoPE 为什么取代了正弦编码</h3>
+<p>思路不同：正弦是<strong>把位置信息加进输入</strong>，RoPE 是<strong>把位置信息乘进 q、k 的相位</strong>。</p>
+<p>对 q 的第 (2i, 2i+1) 维施加旋转角 <code>θ_i · pos</code>：</p>
+<pre><code>q&#x27;_i(m) = R(θ_i · m) q_i
+k&#x27;_i(n) = R(θ_i · n) k_i</code></pre>
+<p>内积时：</p>
+<pre><code>⟨q&#x27;_i(m), k&#x27;_i(n)⟩ = q_iᵀ R(θ_i·m)ᵀ R(θ_i·n) k_i
+                   = q_iᵀ R(θ_i(n−m)) k_i</code></pre>
+<p><strong>内积天然只依赖 n−m</strong>，不需要任何&quot;假设模型能学到&quot;。这是数学上的保证，不是可表达性。</p>
+<p>代价是它作用在 q、k 上而不是输入上，所以实现要在每个注意力层前重新施加（位置信息不随层传递，而是在每次匹配时注入）。</p>
+<hr>
+<h2 id='03-s12'>6. 实现要点</h2>
+<pre><code>def sinusoidal_pe(max_len, d):
+    pos = np.arange(max_len)[:, None]          # (L,1)
+    idx = np.arange(d)[None, :]                # (1,d)
+    angle = pos / np.power(10000.0, (2 * (idx // 2)) / d)
+    pe = np.zeros((max_len, d))
+    pe[:, 0::2] = np.sin(angle[:, 0::2])
+    pe[:, 1::2] = np.cos(angle[:, 1::2])
+    return pe</code></pre>
+<p><strong>要点一：预计算，不参与梯度。</strong> PE 是常量表，<code>requires_grad=False</code>。反向传播时只有 embedding 和上层参数更新。</p>
+<p><strong>要点二：加在 embedding 上，不是拼接。</strong> 拼接会让 d 变大，且需要额外的投影。相加是论文的选择，好处是维度不变、实现简单。</p>
+<p><strong>要点三：<code>idx // 2</code> 别写成 <code>idx</code>。</strong> 写成 <code>idx</code> 会让每一维都有独立频率，sin 和 cos 不再成对，旋转性质就没了。</p>
+<hr>
+<h2 id='03-s13'>7. 本篇的边界</h2>
+<p>需要说清楚：正弦编码提供的是<strong>可表达性</strong>——模型有能力用线性变换表示相对位移。但它不保证模型一定学到，也不保证长序列外推。</p>
+<p>真正在生产里，位置编码的选择（RoPE 的 base、是否插值、YaRN 等）会直接影响长上下文能力，这是另一个话题。本篇只负责讲清&quot;为什么必须有&quot;和&quot;正弦那版为什么能工作&quot;。</p>
+<hr>
+<h2 id='03-s14' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python exp_nope.py       # 看无位置编码时六个输入输出同一答案
+python demo_attention.py # 实验 2 之后的热力图在可视化里</code></pre>
+<p>下一步读 <a href="#">04 残差与归一化</a>，那里解释为什么这些层能堆到 96 层还不崩。</p></article><article class='chapter' id='ch04'><h1 id='04-s1'>04 残差与层归一化</h1>
+<h2 id='04-s2' class='lead'>结论先行</h2>
+<ol><li>残差的作用是把雅可比变成 <code>I + J</code>。有了这个 <code>I</code>，梯度至少有一条不被衰减的通路，与深度无关。</li><li>LayerNorm 对<strong>常数方向</strong>的梯度导数为零（减均值那一步把它投影掉了）。这不是巧合，是结构性质，会让梯度检查出现&quot;莫名全 0&quot;。</li><li>Pre-LN 把归一化放进残差分支内，恒等路径是纯的；Post-LN 每层多乘一个 LN 的雅可比。代价是 Pre-LN 的残差流方差随深度线性增长——实测 32 层涨了 19 倍。</li></ol>
+<hr>
+<h2 id='04-s3'>1. 残差到底解决了什么</h2>
+<p>先看没有残差的深层网络。L 层的雅可比是连乘：</p>
+<pre><code>∂x_L/∂x_0 = J_L · J_{L-1} · ... · J_1</code></pre>
+<p>如果每个 J 的谱范数略小于 1（初始化不好时很常见），连乘 32 次就是 <code>0.9^32 ≈ 0.03</code>，梯度没了。略大于 1 则爆炸。<strong>深层网络难训的本质是连乘的病态。</strong></p>
+<p>加上残差后，每层变成 <code>x_{l+1} = x_l + F(x_l)</code>，雅可比是：</p>
+<pre><code>∂x_{l+1}/∂x_l = I + J_l</code></pre>
+<p>连乘展开：</p>
+<pre><code>Π(I + J_l) = I + Σ J_l + Σ J_i J_j + ... （2^L 项）</code></pre>
+<p>关键在<strong>第一项 I</strong>：它不需要任何假设就存在，且范数恒为 1。所以梯度总能原样传回去，剩下的 2^L − 1 项是&quot;额外&quot;的修正。</p>
+<p>这就是&quot;梯度高速公路&quot;的数学含义。它不保证梯度不爆炸（J 大了会），但保证了<strong>不会因为深度而必然消失</strong>。</p>
+<h3 id='04-s4'>一个容易忽略的推论</h3>
+<p>残差还改变了&quot;每层学什么&quot;。因为输出是 <code>x + F(x)</code>，F 只需要学<strong>增量</strong>。初始化时 F≈0，网络近似恒等映射，等于从&quot;什么都不做&quot;开始学。这比&quot;从随机变换开始学&quot;容易得多。</p>
+<hr>
+<h2 id='04-s5'>2. LayerNorm 的公式与雅可比</h2>
+<h3 id='04-s6'>前向</h3>
+<p>对每个 token 的 d 维特征独立做（与 batch 无关）：</p>
+<pre><code>μ = mean(x)
+σ = sqrt(var(x) + ε)
+x̂ = (x − μ)/σ
+y = γ ⊙ x̂ + β</code></pre>
+<p><code>γ, β</code> 是可学的缩放和平移，初始化为 1 和 0。</p>
+<h3 id='04-s7'>反向</h3>
+<p>给定 <code>dy</code>：</p>
+<pre><code>dx̂ = dy ⊙ γ
+dx = (1/σ) · ( dx̂ − mean(dx̂) − x̂ ⊙ mean(dx̂ ⊙ x̂) )</code></pre>
+<p>对应代码：</p>
+<pre><code>dxhat = dy * self.g
+dx = (dxhat - dxhat.mean(-1, keepdims=True)
+      - xhat * (dxhat * xhat).mean(-1, keepdims=True)) / std</code></pre>
+<p>三项分别来自三处依赖：除以 σ、减去 μ、以及 σ 本身依赖 x。</p>
+<h3 id='04-s8'>零空间：常数方向会被完全消掉</h3>
+<p>假设 <code>γ = 1</code>，且上游梯度 <code>dy = c·1</code>（常数向量）。则 <code>dx̂ = c·1</code>，代入：</p>
+<pre><code>mean(dx̂) = c
+dx̂ − mean(dx̂) = 0
+mean(dx̂ ⊙ x̂) = c · mean(x̂) = 0   （因为 x̂ 均值为 0）</code></pre>
+<p>所以 <strong>dx = 0</strong>。</p>
+<p>这不是数值误差。LayerNorm 的输出对&quot;给所有特征加同一个常数&quot;是不变的（减均值会抵消），所以它对这个方向的导数必然为零。</p>
+<p><strong>这个性质会咬人。</strong> 我在写 <code>exp_depth.py</code> 时第一次用了全 1 的上游梯度，Post-LN 的梯度测出来是 0.0000，排查了半天才发现不是 bug——上游梯度恰好落在 LN 的零空间里。做梯度检查时上游梯度必须随机，这是标准做法。</p>
+<p>softmax 有完全相同的零空间（给所有 logits 加常数不改变输出），所以两个模块叠加时这个方向被消得更干净。</p>
+<h3 id='04-s9'>为什么是 LayerNorm 而不是 BatchNorm</h3>
+<p>BatchNorm 在 batch 维上统计，带来三个问题：</p>
+<ol><li><strong>序列长度可变</strong>时，padding 会污染统计量。</li><li><strong>batch=1 推理</strong>时统计量不可靠（要靠 running mean）。</li><li><strong>训练/推理行为不一致</strong>，需要 momentum 和 running stats。</li></ol>
+<p>LayerNorm 对每个 token 独立归一化，以上问题全部消失。代价是它不能利用跨样本的统计信息——但在 NLP 里这本来就不重要。</p>
+<hr>
+<h2 id='04-s10'>3. Pre-LN 与 Post-LN</h2>
+<figure><svg viewBox="0 0 800 314" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="184" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">Post-LN（原论文）</text><text x="184" y="44" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">z = LN(x + F(x))</text><text x="40" y="78" text-anchor="middle" font-size="11" fill="#1f2933" font-weight="normal">x</text><rect x="96" y="58" width="112" height="30" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="152" y="77.32" text-anchor="middle" font-size="12" fill="#1f2933">F(x)</text><rect x="96" y="110" width="112" height="30" rx="7" fill="#fff" stroke="#c3d5f7" stroke-width="1.2"/><text x="152" y="129.32" text-anchor="middle" font-size="12" fill="#1f2933">+</text><line x1="152" y1="90" x2="152" y2="108" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><rect x="96" y="162" width="112" height="30" rx="7" fill="#fff" stroke="#c3d5f7" stroke-width="1.2"/><text x="152" y="181.32" text-anchor="middle" font-size="12" fill="#1f2933">LN</text><line x1="152" y1="142" x2="152" y2="160" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><path d="M 50 74 V 128 H 94" fill="none" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><text x="56" y="120" text-anchor="start" font-size="9.5" fill="#b8690a" font-weight="normal">残差</text><line x1="152" y1="194" x2="152" y2="216" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><text x="162" y="222" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">下一层</text><text x="580" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">Pre-LN（现在主流）</text><text x="580" y="44" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">y = x + F(LN(x))</text><text x="436" y="78" text-anchor="middle" font-size="11" fill="#1f2933" font-weight="normal">x</text><rect x="492" y="58" width="112" height="30" rx="7" fill="#fff" stroke="#bfe6d6" stroke-width="1.2"/><text x="548" y="77.32" text-anchor="middle" font-size="12" fill="#1f2933">LN</text><rect x="492" y="110" width="112" height="30" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="548" y="129.32" text-anchor="middle" font-size="12" fill="#1f2933">F(·)</text><line x1="548" y1="90" x2="548" y2="108" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><rect x="492" y="162" width="112" height="30" rx="7" fill="#fff" stroke="#bfe6d6" stroke-width="1.2"/><text x="548" y="181.32" text-anchor="middle" font-size="12" fill="#1f2933">+</text><line x1="548" y1="142" x2="548" y2="160" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><path d="M 446 74 V 180 H 490" fill="none" stroke="#b8690a" stroke-width="1.3" marker-end="url(#ah)"/><text x="452" y="172" text-anchor="start" font-size="9.5" fill="#b8690a" font-weight="normal">残差</text><line x1="548" y1="194" x2="548" y2="216" stroke="#6b7785" stroke-width="1.1" marker-end="url(#ah)"/><text x="558" y="222" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">下一层</text><text x="400" y="276" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">差别只在残差绕过了谁：Post-LN 绕过 F，但出口要过 LN；Pre-LN 绕过 LN 和 F，出口不过 LN。</text><text x="400" y="298" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">于是梯度里那个恒等项 I，Post-LN 每层都被 J_LN 左乘一次，Pre-LN 一次也不乘——这就是后者能堆很深、前者必须 warmup 的结构原因。</text></svg><figcaption>图中橙色是残差旁路。看它和 LN 的相对位置，就决定了恒等项是否被雅可比污染。</figcaption></figure>
+<p>两种摆放：</p>
+<pre><code>Post-LN（原论文）        Pre-LN（现在主流）
+─────────────────       ─────────────────
+u = x + F(x)            y = x + F(LN(x))
+z = LN(u)               （输出直接进下一层）</code></pre>
+<h3 id='04-s11'>雅可比对比</h3>
+<pre><code>Post-LN:  ∂z/∂x = J_LN · (I + J_F)
+Pre-LN:   ∂y/∂x = I + J_F·J_LN</code></pre>
+<p>Pre-LN 的 <code>I</code> 是<strong>纯粹的恒等项</strong>，不被任何东西乘。Post-LN 的 <code>I</code> 被 <code>J_LN</code> 从左边乘了一次——每层都乘，L 层就是 <code>J_LN^L</code>。</p>
+<p>LayerNorm 的雅可比会把梯度投影到与常数方向正交的子空间。一次投影损失不大，但连续 L 次，<strong>方向的偏移会累积</strong>：梯度越来越集中在&quot;均值为零&quot;的子空间里，与参数真正需要的更新方向逐渐错位。</p>
+<p>这就是 Post-LN 必须靠 warmup 的原因：早期参数随机，各层梯度方向混乱，大步长会把这个偏移放大成发散。warmup 用小步长走过这段，等方向稳定后再提速。</p>
+<h3 id='04-s12'>实测：残差流方差</h3>
+<figure><svg viewBox="0 0 800 380" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><line x1="80" y1="280" x2="660" y2="280" stroke="#eef1f5"/><text x="68" y="284" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">0</text><line x1="80" y1="215.294" x2="660" y2="215.294" stroke="#eef1f5"/><text x="68" y="219.294" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">10</text><line x1="80" y1="150.588" x2="660" y2="150.588" stroke="#eef1f5"/><text x="68" y="154.588" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">20</text><line x1="80" y1="85.8824" x2="660" y2="85.8824" stroke="#eef1f5"/><text x="68" y="89.8824" text-anchor="end" font-size="10.5" fill="#6b7785" font-weight="normal">30</text><text x="80" y="302" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">1</text><text x="225" y="302" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">4</text><text x="370" y="302" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">8</text><text x="515" y="302" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">16</text><text x="660" y="302" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">32</text><text x="370" y="326" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">层数 L</text><text x="50" y="34" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">残差流方差</text><polyline points="80,269.355 225,254.689 370,232.346 515,174.901 660,73.1974" fill="none" stroke="#2f6df6" stroke-width="2.2"/><circle cx="80" cy="269.355" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="80" y="257.355" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">1.6</text><circle cx="225" cy="254.689" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="225" y="242.689" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">3.9</text><circle cx="370" cy="232.346" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="370" y="220.346" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">7.4</text><circle cx="515" cy="174.901" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="515" y="162.901" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">16.2</text><circle cx="660" cy="73.1974" r="3.6" fill="#fff" stroke="#2f6df6" stroke-width="2"/><text x="660" y="61.1974" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">32.0</text><line x1="80" y1="273.529" x2="660" y2="273.529" stroke="#0f9d76" stroke-width="2.2" stroke-dasharray="5 4"/><text x="654" y="263.529" text-anchor="end" font-size="11" fill="#0f9d76" font-weight="normal">Post-LN 输出方差恒为 1</text><text x="400" y="340" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">Pre-LN 每层把 F(LN(x)) 直接加到残差流上，方差按 Var(x)+c 线性累加；32 层涨了 19 倍。</text><text x="400" y="362" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">Post-LN 每层末尾都归一化，所以出口尺度恒定，原论文也就不需要 final LN。</text></svg><figcaption>这是前向的尺度，不是梯度。它解释的是「Pre-LN 为什么必须在末端补一个 LayerNorm」，而不是「Post-LN 为什么训不动」——后者属于训练动态，见本篇末尾的边界说明。</figcaption></figure>
+<p><code>exp_depth.py</code> 的输出（Pre-LN，随机初始化，逐层前向）：</p>
+<pre><code>层数      Pre 残差流方差      Post 输出方差
+   1          1.6452          1.0000
+   4          3.9117          1.0000
+   8          7.3647          1.0000
+  16         16.2425          1.0000
+  32         31.9604          1.0000</code></pre>
+<p>Pre-LN 的方差从 1.65 涨到 31.96，约 <strong>19 倍</strong>，基本是随层数线性增长。原因很直接：</p>
+<pre><code>Var(x_{l+1}) = Var(x_l) + Var(F(LN(x_l))) + 2·Cov(...)
+             ≈ Var(x_l) + c</code></pre>
+<p>每层往残差流上直接累加一个方差约 c 的项，L 层就是 <code>Var(x_0) + L·c</code>。</p>
+<p><strong>这直接解释了为什么 Pre-LN 必须在末端补一个 LayerNorm</strong>：输出层是 <code>logits = LN(x_L)·W</code>，如果不归一化，x_L 的尺度随深度增长，logits 跟着爆炸，softmax 直接饱和。</p>
+<p>Post-LN 的输出方差恒为 1，因为每层末尾都归一化了。所以原论文不需要 final LN。</p>
+<h3 id='04-s13'>一个诚实的边界</h3>
+<p>我的实验只测了单次随机初始化的反向传播，<strong>两种结构的梯度保真度没有明显差别</strong>（Pre 1.45→6.49，Post 1.13→5.37）。Post-LN 的真实问题属于训练动态，单次反传测不出来——它需要真实的优化过程才能暴露。</p>
+<p>所以上面对 warmup 的解释是基于结构分析的推论，不是这个实验的结论。这一点我不含糊过去。</p>
+<hr>
+<h2 id='04-s14'>4. RMSNorm：去掉减均值</h2>
+<pre><code>y = x / sqrt(mean(x²) + ε) ⊙ γ</code></pre>
+<p>只做缩放，不做平移。相比 LayerNorm：</p>
+<ul><li>少一次减均值和一次加法，在大模型上实测快 5–10%。</li><li><strong>不改变向量的方向</strong>，只改长度。这在几何上更干净。</li><li>因为不减均值，常数方向不再被消除——零空间性质变了。</li></ul>
+<p>LLaMA、Qwen 等都用 RMSNorm。效果在大规模上基本持平，但省算力。</p>
+<hr>
+<h2 id='04-s15'>5. 初始化：和方差累积对抗</h2>
+<p>既然 Pre-LN 每层都往残差流加方差，初始化时就要让 F 的输出尽量小。GPT-2 的做法：</p>
+<pre><code>残差分支最后一层的权重 × 1/√(2L)</code></pre>
+<p><code>2L</code> 是因为每层有两个残差分支（注意力和 FFN）。这样每层贡献的方差是 <code>1/(2L)</code>，L 层累积起来约 1/2，与层数无关。</p>
+<p>这和第 3 节的方差分析是同一件事的两面：<strong>结构上无法避免累加，就在初始化上把每次的增量压小</strong>。</p>
+<hr>
+<h2 id='04-s16'>6. 代码对照</h2>
+<p>Pre-LN 的一层，前向和反向：</p>
+<pre><code>def forward(self, x, mask=None):
+    a = self.attn.forward(self.ln1.forward(x), mask=mask)   # 先归一化，再进子层
+    y = x + a                                               # 纯恒等加法
+    f = self.ffn.forward(self.ln2.forward(y))
+    return y + f
+
+def backward(self, dz):
+    dy = dz + self.ln2.backward(self.ffn.backward(dz))      # 残差两路分开回传
+    da, _ = self.attn.backward(dy)
+    dx = dy + self.ln1.backward(da)
+    return dx</code></pre>
+<p>注意反向里的 <code>dz + ...</code> 和 <code>dy + ...</code>：<strong>残差在反向时也是加法</strong>，把梯度原封不动分一份给直通路径。这两行看似朴素，正是第 1 节那个 <code>I</code> 项的代码体现。</p>
+<hr>
+<h2 id='04-s17'>7. 常见误解</h2>
+<p><strong>误解一：&quot;LayerNorm 归一化整个 batch&quot;。</strong> 不是。它只在最后一维（特征维）上算均值方差，每个 token 各自独立。所以 <code>(B, n, d)</code> 输入会有 <code>B×n</code> 组统计量。</p>
+<p><strong>误解二：&quot;Pre-LN 全面优于 Post-LN&quot;。</strong> 不完全。Pre-LN 的最后层输出没被归一化，深层网络的&quot;有效深度&quot;会打折（后面的层贡献相对变小）。有些工作会在 Pre-LN 基础上加额外技巧（如 sandwich-LN、DeepNorm）来改善深层表现。</p>
+<p><strong>误解三：&quot;残差只是为了梯度&quot;。</strong> 它还提供了&quot;从恒等映射开始学&quot;的归纳偏置，并且让不同层可以并行地往同一个表示空间里加信息，而不是逐层覆盖。</p>
+<hr>
+<h2 id='04-s18' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python exp_depth.py      # 看残差流方差如何随层数增长
+python check_grad.py     # LayerNorm 一行验证反向公式</code></pre>
+<p>下一步读 <a href="#">05 掩码与解码器</a>，那里有个会静默产生 NaN 的坑。</p></article><article class='chapter' id='ch05'><h1 id='05-s1'>05 掩码与解码器</h1>
+<h2 id='05-s2' class='lead'>结论先行</h2>
+<ol><li>遮位置必须用 <code>-inf</code>，不能用 <code>0</code>。用 0 的话 softmax 会给被遮位置分配概率，&quot;遮住&quot;变成&quot;稍微少看一点&quot;。</li><li>整行都是 <code>-inf</code> 会产出 NaN，而且会顺着反向传播污染所有参数。这是 Transformer 里最隐蔽的一类崩溃。</li><li>解码器的自注意力用因果掩码，交叉注意力<strong>不用</strong>——它要看完整的编码器输出。</li></ol>
+<hr>
+<h2 id='05-s3'>1. 为什么需要掩码</h2>
+<p>训练时，我们想一次性并行算出整句的输出（teacher forcing），而不是像推理那样一个词一个词生成。但并行带来一个泄漏问题：</p>
+<p>预测第 3 个词时，如果模型能看到第 4、5 个词，它直接抄答案就行，什么也学不到。</p>
+<p>因果掩码的作用就是：<strong>在并行的同时，强行让每个位置只能看到自己和左边。</strong></p>
+<pre><code>       猫    追   老鼠
+猫    ✓    ✗    ✗
+追    ✓    ✓    ✗
+老鼠  ✓    ✓    ✓</code></pre>
+<p>第 i 行只允许看 ≤ i 的列。这就是一个上三角被遮住的矩阵。</p>
+<hr>
+<h2 id='05-s4'>2. 三种掩码</h2>
+<figure><svg viewBox="0 0 800 404" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="136" y="89" text-anchor="end" font-size="11" fill="#6b7785" font-weight="normal">t=1</text><text x="179" y="42" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">t=1</text><text x="136" y="147" text-anchor="end" font-size="11" fill="#6b7785" font-weight="normal">t=2</text><text x="237" y="42" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">t=2</text><text x="136" y="205" text-anchor="end" font-size="11" fill="#6b7785" font-weight="normal">t=3</text><text x="295" y="42" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">t=3</text><text x="136" y="263" text-anchor="end" font-size="11" fill="#6b7785" font-weight="normal">t=4</text><text x="353" y="42" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">t=4</text><text x="136" y="321" text-anchor="end" font-size="11" fill="#6b7785" font-weight="normal">t=5</text><text x="411" y="42" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">t=5</text><text x="54" y="201" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">查询</text><text x="295" y="22" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">被查的 key</text><rect x="150" y="56" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="179" y="89" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="208" y="56" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="237" y="90" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="266" y="56" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="295" y="90" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="324" y="56" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="353" y="90" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="382" y="56" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="411" y="90" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="150" y="114" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="179" y="147" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="208" y="114" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="237" y="147" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="266" y="114" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="295" y="148" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="324" y="114" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="353" y="148" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="382" y="114" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="411" y="148" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="150" y="172" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="179" y="205" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="208" y="172" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="237" y="205" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="266" y="172" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="295" y="205" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="324" y="172" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="353" y="206" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="382" y="172" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="411" y="206" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="150" y="230" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="179" y="263" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="208" y="230" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="237" y="263" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="266" y="230" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="295" y="263" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="324" y="230" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="353" y="263" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="382" y="230" width="58" height="58" fill="#fdecec" stroke="#fff" stroke-width="2"/><text x="411" y="264" text-anchor="middle" font-size="14" fill="#c0392b" font-weight="normal">−∞</text><rect x="150" y="288" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="179" y="321" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="208" y="288" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="237" y="321" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="266" y="288" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="295" y="321" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="324" y="288" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="353" y="321" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><rect x="382" y="288" width="58" height="58" fill="#eaf1fe" stroke="#fff" stroke-width="2"/><text x="411" y="321" text-anchor="middle" font-size="13" fill="#2f6df6" font-weight="normal">0</text><text x="480" y="92" text-anchor="start" font-size="11.5" fill="#2f6df6" font-weight="normal">0：可见，权重照常</text><text x="480" y="116" text-anchor="start" font-size="11.5" fill="#c0392b" font-weight="normal">−∞：softmax 前加上，</text><text x="480" y="134" text-anchor="start" font-size="11.5" fill="#c0392b" font-weight="normal">     exp 后精确为 0</text><text x="480" y="170" text-anchor="start" font-size="11" fill="#1f2933" font-weight="600">为什么不能加 −1 之类</text><text x="480" y="190" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">的小常数：exp(−1)≈0.37，</text><text x="480" y="208" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">被遮的位置仍会分到</text><text x="480" y="226" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">约 27% 的权重，</text><text x="480" y="244" text-anchor="start" font-size="11" fill="#6b7785" font-weight="normal">等于没遮。</text><text x="400" y="388" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">训练时用一次性矩阵乘（并行），推理时可以只算最后一行并配合 KV cache——数学上等价，只是省掉重复计算。</text></svg><figcaption>上三角是「未来」，必须遮住。这个矩阵每个 batch、每个头都一样，所以只需算一次缓存起来。</figcaption></figure>
+<div class='tw'><table><thead><tr><th>类型</th><th>遮什么</th><th>形状</th><th>用在哪</th></tr></thead><tbody><tr><td>因果掩码</td><td>上三角（未来位置）</td><td>(n, m)</td><td>解码器自注意力</td></tr><tr><td>padding 掩码</td><td>key 侧的 pad 位置</td><td>(B, 1, 1, m)</td><td>编码器自注意力、交叉注意力</td></tr><tr><td>组合</td><td>两者相加</td><td>(B, h, n, m)</td><td>解码器自注意力（有 pad 时）</td></tr></tbody></table></div>
+<p>实现上都是同一个操作：<strong>在 softmax 之前加到 scores 上</strong>。</p>
+<pre><code>def causal_mask(n, m=None):
+    m = n if m is None else m
+    tri = np.triu(np.ones((n, m)), k=1)
+    return np.where(tri &gt; 0, -np.inf, 0.0)</code></pre>
+<p><code>k=1</code> 表示不含对角线——对角线必须保留，否则每个位置连自己都看不到。</p>
+<p>注意这里用 <code>np.where</code> 而不是 <code>tri * -np.inf</code>。后者会得到 <code>0 * -inf = nan</code>，我第一版就是这么写的，直接炸出一堆 NaN。</p>
+<hr>
+<h2 id='05-s5'>3. 为什么必须是 -inf，不能是 0</h2>
+<p>假设某行 scores 是 <code>[0.5, 0.3, 0.2]</code>，想遮住后两个。</p>
+<p><strong>用 0 遮</strong>：</p>
+<pre><code>softmax([0.5, 0, 0]) = [0.452, 0.274, 0.274]</code></pre>
+<p>被遮的位置各拿到 27% 的权重。<strong>信息完全泄漏了</strong>，只是权重小一点而已。</p>
+<p><strong>用 -inf 遮</strong>：</p>
+<pre><code>softmax([0.5, -inf, -inf]) = [1.0, 0.0, 0.0]</code></pre>
+<p><code>exp(-inf) = 0</code>，权重严格为零。</p>
+<p>这个区别在浅层可能看不出影响（模型能学会忽略小权重），但在需要严格因果的任务上（自回归生成）会直接毁掉训练——模型在训练时能偷看答案，推理时看不到，行为完全错位。</p>
+<h3 id='05-s6'>实测</h3>
+<p><code>demo_attention.py</code> 实验 2：</p>
+<pre><code>加掩码前：
+            猫       追      老鼠
+  猫     0.401   0.198   0.401
+  追     0.248   0.503   0.248
+  老鼠   0.401   0.198   0.401
+
+加掩码后：
+            猫       追      老鼠
+  猫     1.000   0.000   0.000
+  追     0.330   0.670   0.000
+  老鼠   0.401   0.198   0.401</code></pre>
+<p>第一行从 <code>[0.401, 0.198, 0.401]</code> 变成 <code>[1.000, 0.000, 0.000]</code>——只剩自己，权重必然为 1。</p>
+<p><strong>这解释了一个常被问的问题</strong>：为什么序列第一个位置的自注意力输出等于它自己的 V？因为它谁也看不到。</p>
+<hr>
+<h2 id='05-s7'>4. NaN 陷阱</h2>
+<p>如果某一行的所有位置都被遮住（全是 -inf）：</p>
+<pre><code>max([-inf, -inf, -inf]) = -inf
+x - max = -inf - (-inf) = nan
+exp(nan) = nan</code></pre>
+<p>整行变成 NaN。更糟的是反向传播：NaN 梯度会通过 <code>dW = Xᵀ·dY</code> 污染<strong>整个权重矩阵</strong>，一次性毁掉所有参数。而且 loss 可能先正常几步，直到某个 batch 里出现全 pad 的样本才突然变 NaN，非常难查。</p>
+<h3 id='05-s8'>什么时候会遇到</h3>
+<p><strong>情况一：padding 掩码遮了 query 侧。</strong> 如果一句全是 pad，它的所有 key 都被遮，整行 -inf。</p>
+<p><strong>情况二：因果掩码和 padding 掩码叠加。</strong> 比如某个 pad 位置的 query，加上因果后可能全被遮。</p>
+<p><strong>情况三：自定义的稀疏掩码写错。</strong> 比如 sliding window 的窗口参数为 0。</p>
+<h3 id='05-s9'>三种处理方式</h3>
+<p><strong>方式一：保证每行至少一个有效位置。</strong> 因果掩码天生满足（对角线永远保留），所以只在 padding 场景需要额外处理——通常做法是 query 侧不做 padding 掩码，只有 key 侧做。</p>
+<p><strong>方式二：用 -1e9 代替 -inf。</strong> 这样 <code>max</code> 是有限的，<code>x - max = 0</code>，<code>exp(0) = 1</code>，整行变成均匀分布而不是 NaN。代价是&quot;遮住&quot;变成&quot;几乎不看&quot;（权重 1e-9 级别，实际无影响）。</p>
+<pre><code>NEG = -1e9   # 或 torch.finfo(dtype).min</code></pre>
+<p><strong>方式三：softmax 后把 NaN 置 0。</strong> 治标不治本，但能防崩。PyTorch 的 <code>scaled_dot_product_attention</code> 在某些版本有类似处理。</p>
+<p>我在 <code>tf_numpy.py</code> 里用的是 <code>-np.inf</code>，因为教学代码里因果关系清楚、不会出现全遮行。生产代码建议用 <code>-1e9</code>。</p>
+<hr>
+<h2 id='05-s10'>5. 形状与广播</h2>
+<p>这是另一个高频错误来源。</p>
+<p>因果掩码 <code>(n, m)</code> 加到 <code>(B, h, n, m)</code> 的 scores 上，numpy 会自动在前面补维度，<strong>这是对的</strong>。</p>
+<p>但如果你写成了 <code>(B, n, m)</code>，它会和 h 维冲突——要么报错，要么更糟：当 B 恰好等于 h 时<strong>静默广播成错误形状</strong>，训练能跑但效果差。</p>
+<p>安全的写法是显式对齐：</p>
+<pre><code>scores = scores + mask[None, None, :, :]</code></pre>
+<p>或者构造时就直接给到 4 维。</p>
+<h3 id='05-s11'>交叉注意力的掩码</h3>
+<p>交叉注意力里 Q 来自解码器（长度 m），K/V 来自编码器（长度 n）。所以：</p>
+<ul><li>掩码形状是 <code>(m, n)</code>，<strong>不是方阵</strong>。</li><li><strong>没有因果掩码</strong>——解码器可以看完整的编码器输出，这正是它的作用。</li><li>只有 key 侧的 padding 掩码（如果源句有 pad）。</li></ul>
+<p>我第一版写成了 <code>causal_mask(m, enc_out.shape[1])</code>，形状是 (m,n)，但传给了自注意力（需要 (m,m)），直接报广播错误。这个错误反而是好事——至少它报错了。</p>
+<hr>
+<h2 id='05-s12'>6. Label shift：输入和输出错开一位</h2>
+<p>训练时：</p>
+<pre><code>输入:  &lt;BOS&gt;  y₁   y₂   ...  y_{m-1}
+目标:   y₁    y₂   y₃   ...  &lt;EOS&gt;</code></pre>
+<p>位置 i 的输入是 <code>y_{i-1}</code>，要预测 <code>y_i</code>。配合因果掩码（位置 i 只能看 ≤ i），模型在预测 <code>y_i</code> 时能看到 <code>y_0..y_{i-1}</code>，也就是&quot;已经生成的部分&quot;。</p>
+<p>代码：</p>
+<pre><code>tin  = [BOS] + rev[:-1]
+tout = rev[1:] + [EOS]</code></pre>
+<p>错开一位是必须的。如果输入和目标相同，模型只需要学恒等映射，什么也学不到。</p>
+<hr>
+<h2 id='05-s13'>7. 训练与推理的差异</h2>
+<div class='tw'><table><thead><tr><th></th><th>训练</th><th>推理</th></tr></thead><tbody><tr><td>输入</td><td>完整目标序列（右移一位）</td><td>已生成的前缀</td></tr><tr><td>并行</td><td>一次算完所有位置</td><td>逐个 token</td></tr><tr><td>掩码</td><td>因果掩码保证不泄漏</td><td>因果掩码（但天然只有前缀）</td></tr><tr><td>误差</td><td>只来自参数</td><td>还会累积（exposure bias）</td></tr></tbody></table></div>
+<p><strong>Exposure bias</strong>：训练时模型看到的前缀都是真实文本，推理时看到的是自己生成的（可能有错）。一旦前面出错，后面全歪。这是自回归模型的固有缺陷，不在本篇范围内，但要知道它的存在。</p>
+<p>推理代码：</p>
+<pre><code>def greedy_decode(model, src):
+    ys = np.full((B, 1), BOS, dtype=int)
+    for _ in range(L):
+        logits = model.forward(src, ys)      # 每次都重跑整个前缀
+        nxt = logits[:, -1:].argmax(-1)
+        ys = np.concatenate([ys, nxt], axis=1)
+    return ys[:, 1:]</code></pre>
+<p>注意这里每次都要重新前向整个 <code>ys</code>，因为注意力没有递归状态。真实推理会缓存 K/V（KV cache）避免重算，那是工程优化，不改变结构。</p>
+<hr>
+<h2 id='05-s14'>8. 代码对照</h2>
+<p>解码器一层：</p>
+<pre><code>def forward(self, x, enc_out, causal=None, enc_mask=None):
+    a = self.self_attn.forward(self.ln1.forward(x), mask=causal)      # 因果
+    y = x + a
+    c = self.cross_attn.forward(self.ln2.forward(y), kv=enc_out,
+                                mask=enc_mask)                        # 无因果
+    z = y + c
+    f = self.ffn.forward(self.ln3.forward(z))
+    return z + f</code></pre>
+<p>两个注意力唯一的区别就是 <code>mask</code> 和 <code>kv</code>。<strong>交叉注意力没有因果掩码</strong>，这一点在实现时最容易被&quot;顺手复制&quot;错。</p>
+<hr>
+<h2 id='05-s15' class='lead'>本篇的可执行部分</h2>
+<pre><code>cd code
+python demo_attention.py    # 实验 2 看掩码前后 A 的变化
+python train_tiny.py        # 反转任务，因果掩码错了这里学不会</code></pre>
+<p>下一步读 <a href="#">06 踩坑清单</a>，那里有我这次实现时真实踩到的五个坑。</p></article><article class='chapter' id='ch06'><h1 id='06-s1'>06 踩坑清单</h1>
+<p>这篇记录我这次从零实现时真实踩到的五个坑，按发生顺序。不是编的教学案例——每一个都对应代码里真实存在过的一行。</p>
+<p>价值在于：<strong>其中三个不会报错</strong>。它们照样能跑、loss 照样降，只是模型悄悄学不好。这才是最耗时间的部分。</p>
+<hr>
+<h2 id='06-s2'>坑 1：<code>0 * -inf = nan</code></h2>
+<p><strong>代码</strong>：</p>
+<pre><code>mask = np.triu(np.ones((n, m)), k=1)
+return mask * -np.inf</code></pre>
+<p><strong>现象</strong>：第一次跑梯度校验就炸：</p>
+<pre><code>RuntimeWarning: invalid value encountered in multiply</code></pre>
+<p><code>np.triu</code> 生成的是 0 和 1 组成的矩阵。<code>0 * -inf</code> 在 IEEE 754 下是 <code>nan</code>，不是 0。于是整个 mask 矩阵里，本该是 0 的位置全变成 NaN，scores 加完 NaN，softmax 输出全 NaN。</p>
+<p><strong>修复</strong>：</p>
+<pre><code>tri = np.triu(np.ones((n, m)), k=1)
+return np.where(tri &gt; 0, -np.inf, 0.0)</code></pre>
+<p><strong>教训</strong>：构造掩码时不要用乘法。<code>np.where</code> 或 <code>masked_fill</code> 才是正确工具。这个坑好在会立刻炸，属于&quot;幸运的 bug&quot;。</p>
+<hr>
+<h2 id='06-s3'>坑 2：<code>a, _ = attn.forward(...)</code> —— 最贵的那个</h2>
+<p><strong>代码</strong>（解码器层）：</p>
+<pre><code>a, _ = self.self_attn.forward(self.ln1.forward(x), mask=causal)</code></pre>
+<p><strong>为什么写错</strong>：我当时想的是&quot;注意力返回 (输出, 缓存)&quot;，因为很多实现确实这么设计。但我的 <code>Attention.forward</code> 只返回输出张量。</p>
+<p><strong>现象</strong>：不报错。</p>
+<p>因为 <code>out</code> 的形状是 <code>(B, n, d)</code>，<code>a, _ = out</code> 会把它<strong>沿第 0 维解包</strong>——恰好 B=2，所以正好能拆成两个 <code>(n, d)</code> 的数组。<code>a</code> 拿到了第一个样本，<code>_</code> 拿到了第二个。</p>
+<p>然后 <code>y = x + a</code> 中的 <code>(B,n,d) + (n,d)</code> 广播成功，前向照常跑完。</p>
+<p><strong>它错在哪</strong>：</p>
+<ul><li>前向：所有 batch 共享同一个 <code>a</code>（第一个样本的注意力输出），另外 B−1 个样本的结果被丢弃。</li><li>反向：<code>da</code> 的形状是 <code>(n,d)</code>，但 <code>Attention.backward</code> 期望 <code>(B,n,d)</code>，transpose+reshape 时把数据错位重排，梯度完全错乱。</li></ul>
+<p><strong>怎么发现的</strong>：梯度校验报 <code>DecoderLayer</code> 误差 1.48，而且集中在前半段（<code>ln1.*</code> 和 <code>self_attn.*</code>），后半段（<code>cross_attn.*</code>、<code>ffn.*</code>）全部正常。这个&quot;只错一半&quot;的模式说明：<code>cross_attn</code> 之后的链路是对的，问题出在它之前——也就是 <code>self_attn</code> 那一段。</p>
+<p><strong>修复</strong>：</p>
+<pre><code>a = self.self_attn.forward(self.ln1.forward(x), mask=causal)</code></pre>
+<p><strong>教训</strong>：单元素解包是静默失败的温床。Python 不会告诉你&quot;这个可迭代对象的语义不是元组&quot;。如果非要解包，加断言 <code>assert isinstance(out, tuple)</code>。</p>
+<p>更一般的规则：<strong>任何形状相关的错误，都只有梯度校验能抓到</strong>。loss 曲线看不出来——它照样降。</p>
+<hr>
+<h2 id='06-s4'>坑 3：自注意力丢了一半梯度</h2>
+<p><strong>代码</strong>：</p>
+<pre><code>dq_in = self.wq.backward(dq)
+dkv_in = self.wk.backward(dk) + self.wv.backward(dv)
+return dq_in, dkv_in</code></pre>
+<p>调用方：</p>
+<pre><code>da, _ = self.attn.backward(dy)     # 只用了第一个</code></pre>
+<p><strong>问题</strong>：自注意力里 Q、K、V 都来自同一个 x，所以 <code>∂L/∂x = dq_in + dkv_in</code>。我只返回了 <code>dq_in</code>，K/V 那条支路的梯度被丢了。</p>
+<p><strong>现象</strong>：<code>EncoderLayer</code> 的梯度误差 1.12，<code>ln1.b</code> 上最大。</p>
+<p><strong>修复</strong>：在 <code>Attention</code> 内部判断是不是自注意力，是的话合并：</p>
+<pre><code>if is_self:
+    return dq_in + dkv_in, dq_in + dkv_in
+return dq_in, dkv_in</code></pre>
+<p><strong>为什么需要两个返回值</strong>：交叉注意力里 K/V 来自编码器，梯度要单独回传给编码器，不能加到解码器的 x 上。所以接口必须能区分。</p>
+<p><strong>教训</strong>：一个函数在两种语义下复用（自注意力/交叉注意力），最容易在&quot;某一种&quot;里漏东西。用显式 flag 分开处理，别指望调用方记得。</p>
+<hr>
+<h2 id='06-s5'>坑 4：因果掩码的形状传错</h2>
+<p><strong>代码</strong>：</p>
+<pre><code>causal = causal_mask(m, enc_out.shape[1])    # 得到 (m, n)
+...
+a = self.self_attn.forward(..., mask=causal)</code></pre>
+<p>自注意力需要 <code>(m, m)</code>，我给了 <code>(m, n)</code>。</p>
+<p><strong>现象</strong>：这次报错了。</p>
+<pre><code>ValueError: operands could not be broadcast together with shapes (2,2,3,3) (3,4)</code></pre>
+<p><strong>修复</strong>：</p>
+<pre><code>causal = causal_mask(m)     # (m, m)</code></pre>
+<p><strong>教训</strong>：这是&quot;幸运的 bug&quot;——形状不匹配时 numpy 通常会报错。但如果 n 恰好等于 m（源句和目标句等长，机器翻译里很常见），它就会<strong>静默通过</strong>，而且语义正确（因为方阵的因果掩码一样）——所以你甚至不会发现，直到遇到不等长的 batch。</p>
+<hr>
+<h2 id='06-s6'>坑 5：梯度校验判据把噪声当错误</h2>
+<p><strong>代码</strong>：</p>
+<pre><code>scale = max(1e-8, np.abs(ng).max())
+err = np.abs(ng - ag).max() / scale</code></pre>
+<p><strong>现象</strong>：<code>Attention (self)</code> 报 3.33e-02，<code>wk.b</code> 一项。</p>
+<p><strong>排查</strong>：直接打印两个梯度：</p>
+<pre><code>analytic  [3.05e-16  2.78e-17  3.33e-16  ...]
+numeric   [2.22e-10 -2.22e-10 0.00e+00  ...]</code></pre>
+<p>解析梯度是 1e-16，数值梯度是 2e-10。<strong>两者都是零</strong>，都是浮点噪声。</p>
+<p>但分母用的是 <code>|ng|.max() = 2.2e-10</code>，于是 <code>2.2e-10 / 2.2e-10 = 100%</code> 的&quot;相对误差&quot;。</p>
+<p><strong>为什么 wk.b 的真实梯度是零</strong>：给 K 的所有位置加同一个偏置向量，等价于给 scores 的每一列加同一个常数。而 softmax 按行归一化——同一列加常数会改变分布，所以严格说不是零。</p>
+<p>真正的理由是数值尺度：<code>wk.b</code> 的梯度在数学上确实很小（因为 softmax 对 K 的加性平移部分不敏感），加上随机初始化下接近对称，实测值就在 1e-16 量级。</p>
+<p><strong>修复</strong>：分母设下限。</p>
+<pre><code>scale = max(1.0, np.abs(ng).max(), np.abs(ag).max())</code></pre>
+<p><strong>教训</strong>：<strong>相对误差在零附近没有意义</strong>。梯度校验必须同时看绝对误差，或者给分母加下限。标准做法是 <code>np.allclose(ng, ag, atol=1e-7, rtol=1e-4)</code> 这种双条件。</p>
+<hr>
+<h2 id='06-s7'>附：一个不是 bug 的&quot;bug&quot;</h2>
+<p>写 <code>exp_depth.py</code> 时，我用全 1 的上游梯度测 Post-LN 的梯度保真度，结果全是 <code>0.0000</code>。</p>
+<p>查了半天以为是残差写错了。实际原因是：<strong>LayerNorm 对常数方向的上游梯度导数为零</strong>。</p>
+<p><code>y = LN(x)</code>，若 <code>dy = c·1</code>，则：</p>
+<pre><code>dx̂ = c·1
+dx = (1/σ)(dx̂ − mean(dx̂) − x̂·mean(dx̂⊙x̂))
+   = (1/σ)(c·1 − c·1 − x̂·0)
+   = 0</code></pre>
+<p>减均值那一步把常数分量完全投影掉了。softmax 有完全相同的性质。</p>
+<p><strong>教训</strong>：梯度检查时上游梯度必须<strong>随机</strong>。用 <code>ones</code> 或者任何有结构的向量，都可能恰好落在某个模块的零空间里，测出一个假的零。</p>
+<p>这条在 TensorFlow/PyTorch 的 <code>gradcheck</code> 文档里都有写，但只有自己踩一次才记得住。</p>
+<hr>
+<h2 id='06-s8'>自查清单</h2>
+<p>上线前按顺序跑这五项，能挡住上面 90% 的问题：</p>
+<p><strong>1. 形状断言。</strong> 每个模块 forward 开头加 <code>assert x.shape[-1] == self.d</code>，别指望广播帮你兜底。</p>
+<p><strong>2. 梯度校验。</strong> 用中心差分，上游梯度随机，判据用 <code>atol + rtol</code> 双条件。这一步能抓出所有&quot;能跑但错&quot;的 bug。</p>
+<p><strong>3. 单 batch 过拟合。</strong> 拿 1 个样本训练 200 步，loss 必须接近 0。降不下去说明前向或反向有结构性问题。</p>
+<p><strong>4. 因果性测试。</strong> 把序列第 5 个 token 改掉，检查第 0–4 个位置的输出是否<strong>完全不变</strong>。变了就说明掩码泄漏。</p>
+<pre><code>out1 = model.forward(src, tgt)
+src2 = src.copy(); src2[0, 5] = (src2[0, 5] + 1) % vocab
+out2 = model.forward(src2, tgt)
+assert np.allclose(out1[:, :5], out2[:, :5]), &quot;因果掩码泄漏&quot;</code></pre>
+<p><strong>5. 位置敏感性测试。</strong> 打乱输入顺序，输出应该改变（除非任务本身是置换不变的）。不变说明位置编码没生效。</p>
+<hr>
+<h2 id='06-s9' class='lead'>这次实现的实际结果</h2>
+<p>改完上面五个坑之后：</p>
+<pre><code>[OK  ] Linear                 参数张量   2  最大相对误差 2.38e-10  (W)
+[OK  ] LayerNorm              参数张量   2  最大相对误差 1.41e-10  (g)
+[OK  ] Attention (self)       参数张量   8  最大相对误差 4.64e-10  (wq.W)
+[OK  ] Attention (causal)     参数张量   8  最大相对误差 4.68e-10  (wq.W)
+[OK  ] Attention (cross)      参数张量   8  最大相对误差 4.44e-10  (wk.b)
+[OK  ] FFN                    参数张量   4  最大相对误差 6.34e-10  (fc1.b)
+[OK  ] EncoderLayer           参数张量  16  最大相对误差 1.93e-09  (attn.wq.b)
+[OK  ] DecoderLayer           参数张量  26  最大相对误差 2.58e-09  (ln2.b)
+[OK  ] Transformer (e2e)      参数张量  48  最大相对误差 2.42e-09  (dec0.self_attn.wk.W)
+全部通过：前向与反向的每一条链式法则都对得上。</code></pre>
+<p>反转任务 400 步收敛到 100%，未见样本贪心解码全对。</p>
+<p><strong>这五项检查加起来不到 200 行，但它比读十篇文章更能让你确认自己真的懂了。</strong></p></article><article class='chapter' id='ch07'><h1 id='07-s1'>07 大模型技术路线</h1>
+<h2 id='07-s2' class='lead'>结论先行</h2>
+<ol><li><strong>骨架自 2017 年没变过</strong>：decoder-only、残差、Pre-LN、注意力 + FFN。所有差异都发生在五个旋钮上——归一化的位置与类型、位置编码、注意力变体、FFN 还是 MoE、词表与分词。</li><li><strong>三代节奏</strong>：2023 年前拼&quot;块内配方&quot;（Pre-RMSNorm + SwiGLU + RoPE + GQA 收敛成开源共识）→ 2024–2025 拼&quot;稀疏与长上下文&quot;（MoE、MLA、稀疏注意力）→ 2025–2026 拼&quot;推理与系统&quot;（混合思考、Agent、循环深度、路由）。</li><li><strong>四家的性格</strong>：GPT 靠系统集成与 RL（结构不公开）；LLaMA 把开源共识做到极致（最干净的&quot;标准块&quot;）；GLM 从目标函数出发（自回归填空 → 2D RoPE）；Qwen 用全尺寸覆盖 + 效率探索（GQA → MoE → 混合线性注意力）。</li></ol>
+<blockquote><p>信息时点 2026-12。开源模型的结构有技术报告可查；闭源模型的参数量与结构多为外界推测，文中会标明哪些是官方口径。</p></blockquote>
+<hr>
+<h2 id='07-s3'>1. 五个旋钮：把你学的五章对上号</h2>
+<div class='tw'><table><thead><tr><th>旋钮</th><th>对应章节</th><th>可选值</th><th>一句话影响</th></tr></thead><tbody><tr><td>归一化</td><td>04</td><td>Post-LN / Pre-LN / RMSNorm / QK-Norm</td><td>决定能堆多深、要不要 warmup</td></tr><tr><td>位置编码</td><td>03</td><td>可学习绝对 / 正弦 / RoPE / 2D RoPE / NoPE</td><td>决定长度外推能力</td></tr><tr><td>注意力</td><td>01、02、05</td><td>MHA / GQA / MQA / MLA / 稀疏 / 线性</td><td>决定 KV cache 大小与长文本成本</td></tr><tr><td>FFN</td><td>—</td><td>稠密 FFN / SwiGLU / MoE</td><td>决定&quot;总参数&quot;与&quot;每 token 算力&quot;的比例</td></tr><tr><td>目标与训练</td><td>—</td><td>下一词预测 / 填空 / 混合思考 / RL</td><td>决定能力偏科在哪</td></tr></tbody></table></div>
+<p><strong>读这张表的方法</strong>：以后看到任何一个新模型，先问这五个问题，比读它的营销材料有用。</p>
+<hr>
+<h2 id='07-s4'>2. 时间线：三代人的三个问题</h2>
+<figure><svg viewBox="0 0 800 252" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="400" y="32" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">三次转向：先改块内，再改参数效率，最后改推理怎么花时间</text><rect x="30" y="56" width="236" height="150" rx="10" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="148" y="84" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">2017–2022</text><text x="148" y="106" text-anchor="middle" font-size="13.5" fill="#1f2933" font-weight="600">打地基</text><text x="148" y="136" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">Transformer 定骨架</text><text x="148" y="158" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">GPT-3 175B 稠密</text><text x="148" y="180" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">GLM 自回归填空</text><rect x="281" y="56" width="236" height="150" rx="10" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="399" y="84" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">2023–2024</text><text x="399" y="106" text-anchor="middle" font-size="13.5" fill="#1f2933" font-weight="600">配方收敛</text><text x="399" y="136" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">Pre-RMSNorm + SwiGLU</text><text x="399" y="158" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">+ RoPE + GQA</text><text x="399" y="180" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">LLaMA 1/2/3、Qwen2</text><line x1="263" y1="131" x2="277" y2="131" stroke="#6b7785" stroke-width="1.2" marker-end="url(#ah)"/><rect x="532" y="56" width="236" height="150" rx="10" fill="#fff5e6" stroke="#f0d5a8" stroke-width="1.2"/><text x="650" y="84" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">2025–2026</text><text x="650" y="106" text-anchor="middle" font-size="13.5" fill="#1f2933" font-weight="600">稀疏与系统</text><text x="650" y="136" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">MoE / 稀疏 / 线性注意力</text><text x="650" y="158" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">混合思考 + Agent</text><text x="650" y="180" text-anchor="middle" font-size="11.5" fill="#3d4b59" font-weight="normal">LLaMA4、Qwen3-Next、GLM-5</text><line x1="514" y1="131" x2="528" y2="131" stroke="#6b7785" stroke-width="1.2" marker-end="url(#ah)"/><text x="400" y="236" text-anchor="middle" font-size="11.5" fill="#6b7785" font-weight="normal">骨架没变，变的是旋钮：归一化、位置编码、注意力变体、FFN 还是 MoE、目标与训练。</text></svg><figcaption>三代人问的是三个不同的问题：结构能不能并行（2017–2022）、同样的钱能不能训出更强的模型（2023–2024）、一次推理该花多少算力（2025–2026）。</figcaption></figure>
+<div class='tw'><table><thead><tr><th>时间</th><th>事件</th><th>它在解决什么</th></tr></thead><tbody><tr><td>2017</td><td>Transformer</td><td>把循环换掉，让序列能并行</td></tr><tr><td>2018–2020</td><td>GPT-1/2/3（175B 稠密，96 层）</td><td>规模 + 下一词预测能干多少事（上下文学习）</td></tr><tr><td>2022</td><td>GLM-130B</td><td>一个模型同时会理解与生成（自回归填空）</td></tr><tr><td>2023.02</td><td>LLaMA 1</td><td>用公开数据把小模型训到能打（三点定式的起点）</td></tr><tr><td>2023.07</td><td>LLaMA 2</td><td>GQA + RLHF，开源可商用</td></tr><tr><td>2024.04</td><td>LLaMA 3</td><td>15T tokens、128K 词表、全系 GQA</td></tr><tr><td>2024.05</td><td>GPT-4o</td><td>原生多模态，语音不再走&quot;识别→模型→合成&quot;三段</td></tr><tr><td>2024.09</td><td>Qwen2.5</td><td>18T tokens，数据与后训练工程</td></tr><tr><td>2025.04</td><td>LLaMA 4 / Qwen3</td><td>前者换 MoE + iRoPE；后者上混合思考 + MoE</td></tr><tr><td>2025.07</td><td>GLM-4.5</td><td>首次 MoE（355B-A32B）+ 思考/非思考双模式</td></tr><tr><td>2025.09</td><td>Qwen3-Next</td><td>线性注意力（Gated DeltaNet）与标准注意力混合</td></tr><tr><td>2025 下半年</td><td>GPT-5 系</td><td>官方口径：一个&quot;系统 + 路由器&quot;，快慢模型自动切换</td></tr><tr><td>2026.02</td><td>GLM-5</td><td>744B-A40B、MLA、集成稀疏注意力 DSA</td></tr></tbody></table></div>
+<p>一个规律：<strong>前三年在改&quot;块内怎么算&quot;，中间两年在改&quot;参数怎么省&quot;，最近两年在改&quot;推理怎么花时间&quot;</strong>。</p>
+<hr>
+<h2 id='07-s5'>3. 四条路线，各自改了什么</h2>
+<h3 id='07-s6'>GPT 系：结构不公开，改的是&quot;系统&quot;</h3>
+<div class='tw'><table><thead><tr><th>代</th><th>结构上能确认的事</th></tr></thead><tbody><tr><td>GPT-1/2</td><td>decoder-only；GPT-2 把 LN 挪到子层之前（Pre-LN），这是后来所有大模型的前提</td></tr><tr><td>GPT-3</td><td>175B 稠密，96 层，d=12288，96 头；确立了&quot;上下文学习&quot;这个用法</td></tr><tr><td>GPT-3.5</td><td>同一套结构 + RLHF，能力提升来自对齐而非结构</td></tr><tr><td>GPT-4</td><td>多模态输入；外界普遍认为用了 MoE，<strong>官方未确认</strong></td></tr><tr><td>GPT-4o</td><td>文本/视觉/语音进同一个模型，去掉了级联管线</td></tr><tr><td>o 系列</td><td>用 RL 训练&quot;想多久&quot;，把算力从训练搬到推理</td></tr><tr><td>GPT-5 系</td><td>官方描述是&quot;集成系统 + 路由器&quot;：简单问题走快模型，难问题转深度思考模型</td></tr></tbody></table></div>
+<p><strong>教学价值</strong>：它证明能力提升不一定来自改 block。同一个 block，换训练目标（RL）、换推理策略（多采样、思考预算）、换系统编排（路由、工具），都能拿到大幅提升。<strong>别把&quot;架构&quot;当成唯一变量。</strong></p>
+<h3 id='07-s7'>LLaMA 系：开源共识的基准实现</h3>
+<p>LLaMA 1 定的&quot;三点定式&quot;，今天几乎所有开源模型都还在用：</p>
+<ol><li><strong>Pre-RMSNorm</strong>——去掉减均值，只除均方根，省算力且训练更稳（见第 04 篇）</li><li><strong>SwiGLU</strong>——门控 FFN，中间维度用 <code>8/3·d</code> 而不是 <code>4·d</code>，参数量持平但效果更好</li><li><strong>RoPE</strong>——旋转位置编码，把相对位置写进 Q/K 的内积里（见第 03 篇）</li></ol>
+<p>后续演进：</p>
+<div class='tw'><table><thead><tr><th>代</th><th>关键改动</th></tr></thead><tbody><tr><td>LLaMA 2</td><td>70B 上引入 GQA（8 个 KV 头），KV cache 直接降到 1/8</td></tr><tr><td>LLaMA 3</td><td>词表 128K、15T tokens、全系 GQA、上下文 8K→128K</td></tr><tr><td>LLaMA 4</td><td>换 MoE（Scout 109B/17B 激活/16 专家；Maverick 400B/17B 激活/128 专家）+ <strong>iRoPE</strong>：每 4 层里 1 层不用位置编码、做全长注意力，其余 3 层用 RoPE 但只做 8192 分块注意力</td></tr></tbody></table></div>
+<p><strong>iRoPE 值得多看一眼</strong>：它承认&quot;RoPE 在超长距离上外推会坏&quot;，于是干脆让一部分层不要位置信息、专管全局；另一部分层带位置、只管局部。这是&quot;位置编码不是全有全无&quot;的最好例子。</p>
+<h3 id='07-s8'>GLM 系：从目标函数出发</h3>
+<p>别的模型从结构出发，GLM 从<strong>训练目标</strong>出发。2021 年那篇论文把 BERT 的独立掩码换成&quot;自回归填空&quot;：挖掉若干连续片段，打乱后放到后面，模型逐段重建。配套两个设计：</p>
+<ul><li><strong>2D 位置编码</strong>：第一维记 token 在原句的位置，第二维记它在片段内的偏移。这样模型既知道&quot;这段该插哪&quot;，也知道&quot;自己写到第几个字&quot;，还不会泄露答案长度。</li><li><strong>三种跨度</strong>：短跨度偏 NLU，句子级偏 seq2seq，文档级偏长文生成。</li></ul>
+<p>演进：</p>
+<div class='tw'><table><thead><tr><th>代</th><th>关键改动</th></tr></thead><tbody><tr><td>GLM-130B</td><td>稠密 130B；DeepNorm 压住深层残差、RoPE、门控 FFN、INT4 量化，单机多卡可跑</td></tr><tr><td>GLM-4</td><td>回归标准 causal decoder：RMSNorm + SwiGLU + GQA + RoPE + 150K 词表</td></tr><tr><td>GLM-4.5</td><td>首次 MoE：355B 总参 / 32B 激活，160 路由专家 + 1 共享专家，每个 token 选 8 个；sigmoid 门控 + 无辅助损失的负载均衡；思考/非思考双模式</td></tr><tr><td>GLM-5</td><td>744B 总参 / 40B 激活，256 个路由专家选 8；用 MLA 取代 GQA；集成稀疏注意力 DSA（先选 top-k 再算注意力）；MTP 多 token 预测</td></tr></tbody></table></div>
+<p><strong>教学价值</strong>：GLM-4.5 的&quot;共享专家&quot;和 Qwen3 的&quot;去掉共享专家&quot;是两个相反的选择，背后是同一个问题——<strong>要不要留一个所有 token 都走的兜底 FFN</strong>。留着更稳、更省通信；去掉能逼专家分化。没有标准答案，看你数据规模。</p>
+<h3 id='07-s9'>Qwen 系：全尺寸覆盖 + 效率前沿</h3>
+<div class='tw'><table><thead><tr><th>代</th><th>关键改动</th></tr></thead><tbody><tr><td>Qwen2</td><td>GQA + SwiGLU + RoPE + QKV 上加 bias；小模型共享输入输出 embedding</td></tr><tr><td>Qwen2.5</td><td>18T tokens，重点在数据配比与后训练</td></tr><tr><td>Qwen3</td><td>0.6B–235B-A22B 全尺寸；MoE 128 专家选 8、<strong>去掉共享专家</strong>、全局批次负载均衡；混合思考（可给&quot;思考预算&quot;）；36T tokens / 119 语言</td></tr><tr><td>Qwen3-Next</td><td>80B 总参 / 3B 激活；用 <strong>Gated DeltaNet + Gated Attention</strong> 混合替换大部分标准注意力；线性分支用 L2 归一化代替 softmax；MTP</td></tr></tbody></table></div>
+<p><strong>教学价值</strong>：Qwen3-Next 是&quot;注意力可以不是 softmax&quot;最清楚的样本。线性注意力把 <code>O(n²)</code> 的分数矩阵换成递推状态，代价是表达能力，所以它只替换<strong>一部分</strong>层，保留若干标准注意力层兜底——这和你学的&quot;多头在不同子空间分工&quot;是同一个思路，只是分工维度换成了&quot;记忆机制&quot;。</p>
+<hr>
+<h2 id='07-s10'>4. 一张表看清差异</h2>
+<div class='tw'><table><thead><tr><th>维度</th><th>GPT 系</th><th>LLaMA 系</th><th>GLM 系</th><th>Qwen 系</th></tr></thead><tbody><tr><td>归一化</td><td>未公开（GPT-2 起 Pre-LN）</td><td>Pre-RMSNorm</td><td>Pre-RMSNorm</td><td>Pre-RMSNorm（Qwen3 加 QK-Norm）</td></tr><tr><td>位置编码</td><td>未公开</td><td>RoPE → iRoPE</td><td>2D RoPE → partial RoPE</td><td>RoPE → MRoPE</td></tr><tr><td>注意力</td><td>未公开</td><td>MHA → GQA → GQA+MoE</td><td>GQA → MLA + 稀疏 DSA</td><td>GQA → 混合线性注意力</td></tr><tr><td>FFN</td><td>推测 MoE</td><td>SwiGLU → MoE</td><td>SwiGLU → MoE</td><td>SwiGLU → MoE</td></tr><tr><td>词表</td><td>未公开</td><td>128K</td><td>150K</td><td>151K 级</td></tr><tr><td>上下文</td><td>数十万到百万级</td><td>128K → 1M/10M</td><td>128K → 200K</td><td>128K → 256K/1M</td></tr><tr><td>开放程度</td><td>闭源</td><td>开放权重</td><td>开放权重（MIT）</td><td>开放权重（部分尺寸）</td></tr></tbody></table></div>
+<hr>
+<h2 id='07-s11'>5. 碎片时间里怎么过（20 分钟够）</h2>
+<ol><li><strong>3 分钟记三个分水岭</strong>：LLaMA 1 的三点定式（2023）→ MoE 化（2024–2025）→ 混合/线性注意力（2025–2026）。任何模型先往这三格里放。</li><li><strong>7 分钟看第 4 节那张表</strong>，每家只记&quot;最不一样&quot;的一行：GPT 是&quot;结构不公开、靠系统&quot;；LLaMA 是&quot;iRoPE 分层管长短&quot;；GLM 是&quot;2D RoPE 出身&quot;；Qwen 是&quot;线性注意力混合&quot;。</li><li><strong>10 分钟做三次自问</strong>：同一个旋钮，如果让你选，你会怎么选？为什么 LLaMA 4 要留一层 NoPE？为什么 GLM 留共享专家而 Qwen3 去掉了？为什么 Qwen3-Next 只替换一部分注意力层？</li></ol>
+<p>答不上来就回第 03、04 篇找对应的推导——这三个问题分别考位置编码、FFN 容量、注意力复杂度。</p>
+<hr>
+<h2 id='07-s12'>6. 本篇的边界</h2>
+<ul><li>闭源模型的层数、专家数、参数量没有公开来源，本文只写&quot;外界普遍认为&quot;，不写成事实。</li><li>版本号迭代很快，<strong>结构性结论比版本号耐用</strong>：三点定式、MoE 的稀疏比、线性注意力的取舍，这些三五年内不会变。</li><li>本篇没有覆盖训练数据配比、后训练（SFT/RLHF/DPO/RL）的具体做法，那属于另一个话题。</li></ul></article></main></div></body></html>

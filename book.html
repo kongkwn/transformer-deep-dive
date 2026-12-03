@@ -70,7 +70,7 @@ figcaption { font-size:12.8px; color:var(--mut); line-height:1.65; margin-top:9p
   h1.doctitle { font-size:28px; }
   .paths { flex-direction:column; }
 }
-</style></head><body><div class='shell'><aside><div class='brand'>Transformer 通读<b>八篇 + 一套实现</b></div><a class='lv1' href='#start'>从这里开始</a><a class='lv1' href='#order'>学习顺序</a><a class='lv1' href='#00-s1'>00 手推一遍注意力</a><a class='lv2' href='#00-s2'>结论先行</a><a class='lv2' href='#00-s3'>0. 为什么选这么小的规模</a><a class='lv2' href='#00-s4'>1. 第一步：Q / K / V 从哪来</a><a class='lv2' href='#00-s5'>2. 第二步：打分 S = Q·Kᵀ</a><a class='lv2' href='#00-s6'>3. 第三步：缩放，除以 √d_k</a><a class='lv2' href='#00-s7'>4. 第四步：Softmax，逐行归一化</a><a class='lv2' href='#00-s8'>5. 第五步：加权求和 O = A·V</a><a class='lv2' href='#00-s9'>6. 和真实实现对齐</a><a class='lv2' href='#00-s10'>7. 反例：忘了除以 √d_k</a><a class='lv2' href='#00-s11'>8. 三个可以自己动手的变体</a><a class='lv2' href='#00-s12'>本篇的可执行部分</a><a class='lv1' href='#01-s1'>01 注意力的数学</a><a class='lv2' href='#01-s2'>结论先行</a><a class='lv2' href='#01-s3'>1. 为什么需要三套投影</a><a class='lv2' href='#01-s4'>2. 缩放：为什么是 √d_k</a><a class='lv2' href='#01-s8'>3. softmax 的雅可比</a><a class='lv2' href='#01-s13'>4. 反向传播逐项对照</a><a class='lv2' href='#01-s14'>5. 一个能手算的例子</a><a class='lv2' href='#01-s15'>6. 复杂度，以及它什么时候真的成为问题</a><a class='lv2' href='#01-s16'>7. 三个常见误解</a><a class='lv2' href='#01-s17'>本篇的可执行部分</a><a class='lv1' href='#02-s1'>02 多头与维度账本</a><a class='lv2' href='#02-s2'>结论先行</a><a class='lv2' href='#02-s3'>1. 完整维度账本</a><a class='lv2' href='#02-s4'>2. 为什么必须先 reshape 再 transpose</a><a class='lv2' href='#02-s5'>3. 参数量：为什么与 h 无关</a><a class='lv2' href='#02-s6'>4. 为什么是 d_k = d/h</a><a class='lv2' href='#02-s7'>5. 多头到底学到了什么</a><a class='lv2' href='#02-s8'>6. 代码里的关键几行</a><a class='lv2' href='#02-s9'>7. 三个实现陷阱</a><a class='lv2' href='#02-s10'>本篇的可执行部分</a><a class='lv1' href='#03-s1'>03 位置编码与顺序</a><a class='lv2' href='#03-s2'>结论先行</a><a class='lv2' href='#03-s3'>1. 置换等变性：一个可以证明的事实</a><a class='lv2' href='#03-s6'>2. 正弦编码的定义</a><a class='lv2' href='#03-s7'>3. 为什么这样能表达相对位置</a><a class='lv2' href='#03-s9'>4. 为什么频率是几何级数</a><a class='lv2' href='#03-s10'>5. 和其他方案对比</a><a class='lv2' href='#03-s12'>6. 实现要点</a><a class='lv2' href='#03-s13'>7. 本篇的边界</a><a class='lv2' href='#03-s14'>本篇的可执行部分</a><a class='lv1' href='#04-s1'>04 残差与层归一化</a><a class='lv2' href='#04-s2'>结论先行</a><a class='lv2' href='#04-s3'>1. 残差到底解决了什么</a><a class='lv2' href='#04-s5'>2. LayerNorm 的公式与雅可比</a><a class='lv2' href='#04-s10'>3. Pre-LN 与 Post-LN</a><a class='lv2' href='#04-s14'>4. RMSNorm：去掉减均值</a><a class='lv2' href='#04-s15'>5. 初始化：和方差累积对抗</a><a class='lv2' href='#04-s16'>6. 代码对照</a><a class='lv2' href='#04-s17'>7. 常见误解</a><a class='lv2' href='#04-s18'>本篇的可执行部分</a><a class='lv1' href='#05-s1'>05 掩码与解码器</a><a class='lv2' href='#05-s2'>结论先行</a><a class='lv2' href='#05-s3'>1. 为什么需要掩码</a><a class='lv2' href='#05-s4'>2. 三种掩码</a><a class='lv2' href='#05-s5'>3. 为什么必须是 -inf，不能是 0</a><a class='lv2' href='#05-s7'>4. NaN 陷阱</a><a class='lv2' href='#05-s10'>5. 形状与广播</a><a class='lv2' href='#05-s12'>6. Label shift：输入和输出错开一位</a><a class='lv2' href='#05-s13'>7. 训练与推理的差异</a><a class='lv2' href='#05-s14'>8. 代码对照</a><a class='lv2' href='#05-s15'>本篇的可执行部分</a><a class='lv1' href='#06-s1'>06 踩坑清单</a><a class='lv2' href='#06-s2'>坑 1：`0 * -inf = nan`</a><a class='lv2' href='#06-s3'>坑 2：`a, _ = attn.forward(...)` —— 最贵的那个</a><a class='lv2' href='#06-s4'>坑 3：自注意力丢了一半梯度</a><a class='lv2' href='#06-s5'>坑 4：因果掩码的形状传错</a><a class='lv2' href='#06-s6'>坑 5：梯度校验判据把噪声当错误</a><a class='lv2' href='#06-s7'>附：一个不是 bug 的&quot;bug&quot;</a><a class='lv2' href='#06-s8'>自查清单</a><a class='lv2' href='#06-s9'>这次实现的实际结果</a><a class='lv1' href='#07-s1'>07 大模型技术路线</a><a class='lv2' href='#07-s2'>结论先行</a><a class='lv2' href='#07-s3'>1. 五个旋钮：把你学的五章对上号</a><a class='lv2' href='#07-s4'>2. 时间线：三代人的三个问题</a><a class='lv2' href='#07-s5'>3. 四条路线，各自改了什么</a><a class='lv2' href='#07-s10'>4. 一张表看清差异</a><a class='lv2' href='#07-s11'>5. 碎片时间里怎么过（20 分钟够）</a><a class='lv2' href='#07-s12'>6. 本篇的边界</a></aside><main>
+</style></head><body><div class='shell'><aside><div class='brand'>Transformer 通读<b>九篇 + 一套实现</b></div><a class='lv1' href='#start'>从这里开始</a><a class='lv1' href='#order'>学习顺序</a><a class='lv1' href='#08-s1'>08 系统精讲：从全貌到能推导</a><a class='lv2' href='#08-s2'>结论先行</a><a class='lv2' href='#08-s3'>0. 先花三分钟测一下你在哪</a><a class='lv2' href='#08-s4'>1. 它只做两件事</a><a class='lv2' href='#08-s5'>2. 它替代了什么</a><a class='lv2' href='#08-s6'>3. 整体架构</a><a class='lv2' href='#08-s7'>4. 编码器与解码器各自的职责</a><a class='lv2' href='#08-s8'>5. shape 全程账本</a><a class='lv2' href='#08-s9'>6. 手算要用的五个工具</a><a class='lv2' href='#08-s15'>7. 六步手推：注意力到底算了什么</a><a class='lv2' href='#08-s16'>8. 为什么要除以 √d_k</a><a class='lv2' href='#08-s17'>9. 一个反直觉的事实：A 不对称</a><a class='lv2' href='#08-s18'>10. 多头注意力</a><a class='lv2' href='#08-s19'>11. 位置编码</a><a class='lv2' href='#08-s20'>12. 残差与归一化</a><a class='lv2' href='#08-s21'>13. 掩码与训练</a><a class='lv2' href='#08-s22'>14. 大模型脉络（碎片时间读）</a><a class='lv2' href='#08-s23'>15. 学习顺序与复习节奏（全书唯一的进度表）</a><a class='lv2' href='#08-s24'>16. 那份笔记的定位，与五处要覆盖的说法</a><a class='lv2' href='#08-s25'>17. 复习卡片（14 张）</a><a class='lv1' href='#00-s1'>00 手推一遍注意力</a><a class='lv2' href='#00-s2'>结论先行</a><a class='lv2' href='#00-s3'>0. 为什么选这么小的规模</a><a class='lv2' href='#00-s4'>1. 第一步：Q / K / V 从哪来</a><a class='lv2' href='#00-s5'>2. 第二步：打分 S = Q·Kᵀ</a><a class='lv2' href='#00-s6'>3. 第三步：缩放，除以 √d_k</a><a class='lv2' href='#00-s7'>4. 第四步：Softmax，逐行归一化</a><a class='lv2' href='#00-s8'>5. 第五步：加权求和 O = A·V</a><a class='lv2' href='#00-s9'>6. 和真实实现对齐</a><a class='lv2' href='#00-s10'>7. 反例：忘了除以 √d_k</a><a class='lv2' href='#00-s11'>8. 三个可以自己动手的变体</a><a class='lv2' href='#00-s12'>本篇的可执行部分</a><a class='lv1' href='#01-s1'>01 注意力的数学</a><a class='lv2' href='#01-s2'>结论先行</a><a class='lv2' href='#01-s3'>1. 为什么需要三套投影</a><a class='lv2' href='#01-s4'>2. 缩放：为什么是 √d_k</a><a class='lv2' href='#01-s8'>3. softmax 的雅可比</a><a class='lv2' href='#01-s13'>4. 反向传播逐项对照</a><a class='lv2' href='#01-s14'>5. 一个能手算的例子</a><a class='lv2' href='#01-s15'>6. 复杂度，以及它什么时候真的成为问题</a><a class='lv2' href='#01-s16'>7. 三个常见误解</a><a class='lv2' href='#01-s17'>本篇的可执行部分</a><a class='lv1' href='#02-s1'>02 多头与维度账本</a><a class='lv2' href='#02-s2'>结论先行</a><a class='lv2' href='#02-s3'>1. 完整维度账本</a><a class='lv2' href='#02-s4'>2. 为什么必须先 reshape 再 transpose</a><a class='lv2' href='#02-s5'>3. 参数量：为什么与 h 无关</a><a class='lv2' href='#02-s6'>4. 为什么是 d_k = d/h</a><a class='lv2' href='#02-s7'>5. 多头到底学到了什么</a><a class='lv2' href='#02-s8'>6. 代码里的关键几行</a><a class='lv2' href='#02-s9'>7. 三个实现陷阱</a><a class='lv2' href='#02-s10'>本篇的可执行部分</a><a class='lv1' href='#03-s1'>03 位置编码与顺序</a><a class='lv2' href='#03-s2'>结论先行</a><a class='lv2' href='#03-s3'>1. 置换等变性：一个可以证明的事实</a><a class='lv2' href='#03-s6'>2. 正弦编码的定义</a><a class='lv2' href='#03-s7'>3. 为什么这样能表达相对位置</a><a class='lv2' href='#03-s9'>4. 为什么频率是几何级数</a><a class='lv2' href='#03-s10'>5. 和其他方案对比</a><a class='lv2' href='#03-s12'>6. 实现要点</a><a class='lv2' href='#03-s13'>7. 本篇的边界</a><a class='lv2' href='#03-s14'>本篇的可执行部分</a><a class='lv1' href='#04-s1'>04 残差与层归一化</a><a class='lv2' href='#04-s2'>结论先行</a><a class='lv2' href='#04-s3'>1. 残差到底解决了什么</a><a class='lv2' href='#04-s5'>2. LayerNorm 的公式与雅可比</a><a class='lv2' href='#04-s10'>3. Pre-LN 与 Post-LN</a><a class='lv2' href='#04-s14'>4. RMSNorm：去掉减均值</a><a class='lv2' href='#04-s15'>5. 初始化：和方差累积对抗</a><a class='lv2' href='#04-s16'>6. 代码对照</a><a class='lv2' href='#04-s17'>7. 常见误解</a><a class='lv2' href='#04-s18'>本篇的可执行部分</a><a class='lv1' href='#05-s1'>05 掩码与解码器</a><a class='lv2' href='#05-s2'>结论先行</a><a class='lv2' href='#05-s3'>1. 为什么需要掩码</a><a class='lv2' href='#05-s4'>2. 三种掩码</a><a class='lv2' href='#05-s5'>3. 为什么必须是 -inf，不能是 0</a><a class='lv2' href='#05-s7'>4. NaN 陷阱</a><a class='lv2' href='#05-s10'>5. 形状与广播</a><a class='lv2' href='#05-s12'>6. Label shift：输入和输出错开一位</a><a class='lv2' href='#05-s13'>7. 训练与推理的差异</a><a class='lv2' href='#05-s14'>8. 代码对照</a><a class='lv2' href='#05-s15'>本篇的可执行部分</a><a class='lv1' href='#06-s1'>06 踩坑清单</a><a class='lv2' href='#06-s2'>坑 1：`0 * -inf = nan`</a><a class='lv2' href='#06-s3'>坑 2：`a, _ = attn.forward(...)` —— 最贵的那个</a><a class='lv2' href='#06-s4'>坑 3：自注意力丢了一半梯度</a><a class='lv2' href='#06-s5'>坑 4：因果掩码的形状传错</a><a class='lv2' href='#06-s6'>坑 5：梯度校验判据把噪声当错误</a><a class='lv2' href='#06-s7'>附：一个不是 bug 的&quot;bug&quot;</a><a class='lv2' href='#06-s8'>自查清单</a><a class='lv2' href='#06-s9'>这次实现的实际结果</a><a class='lv1' href='#07-s1'>07 大模型技术路线</a><a class='lv2' href='#07-s2'>结论先行</a><a class='lv2' href='#07-s3'>1. 五个旋钮：把你学的五章对上号</a><a class='lv2' href='#07-s4'>2. 时间线：三代人的三个问题</a><a class='lv2' href='#07-s5'>3. 四条路线，各自改了什么</a><a class='lv2' href='#07-s10'>4. 一张表看清差异</a><a class='lv2' href='#07-s11'>5. 碎片时间里怎么过（20 分钟够）</a><a class='lv2' href='#07-s12'>6. 本篇的边界</a></aside><main>
 <section class="hero" id="start">
   <div class="kicker">从零实现 · 全部结论有实测数字</div>
   <h1 class="doctitle">Transformer 结构通读</h1>
@@ -89,55 +89,13 @@ python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code>
        后面任何一个公式看不懂，都可以去 <code>tf_numpy.py</code> 里找到它对应的那三行。</p>
   </div>
 
-  <div class="paths">
-    <div class="path">
-      <div class="p-h">路径 A · 只想看懂结构<span>2 小时</span></div>
-      <p>第 0 章通读（手推一遍，别跳）+ 第 3、4 章的「结论先行」+ 本篇所有图，代码块全部跳过。
-         重点记住：数据怎么流、形状怎么变、每个部件去掉会坏在哪。</p>
-    </div>
-    <div class="path">
-      <div class="p-h">路径 B · 要能自己实现<span>1 天</span></div>
-      <p>第 0 → 1 → 2 → 5 章按顺序读，然后合上讲义，从零写 200 行，
-         用 <code>check_grad.py</code> 的中心差分验自己写的那份。对不上就是维度或掩码错了。</p>
-    </div>
-    <div class="path">
-      <div class="p-h">路径 C · 要能改模型<span>3 天</span></div>
-      <p>全部读完，然后做三个消融：删掉位置编码、把 Pre-LN 换成 Post-LN、把掩码从 −∞ 改成 0。
-         看 loss 怎么坏——这是把「知道」变成「懂」的唯一路径。最后读第 07 章，把结构知识挂到大模型路线上。</p>
-    </div>
-  </div>
-
-  <h2 class="sec" id="order">学习顺序：九步，每步都有能验收的产物</h2>
-  <p>上面三条路径是<b>按目标分的</b>，这里是<b>按先后分的</b>。顺序不能换：第 1 步给你一个参照物，
-     第 2 步给你一次亲手算，第 3 步解释为什么，第 4 步管形状，第 5、6 步是两个补丁，
-     第 7 步把训练和推理分开，第 8 步看别人的坑，第 9 步才是出口（它不依赖前面任何一步）。</p>
-
-  <table class="order">
-    <thead><tr><th>顺序</th><th>读什么 / 做什么</th><th>花多久</th><th>做完的标志</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>跑三条命令，不读任何文字</td><td>10 分钟</td>
-          <td><code>check_grad.py</code> 打出 9 个 OK，你有了一个基准物</td></tr>
-      <tr><td>2</td><td><a href="#ch00">00 手推一遍注意力</a></td><td>40 分钟</td>
-          <td>合上讲义能算出 <code>A[0][2]=0.576</code>，并解释为什么 <code>A[2][0]=0.074</code></td></tr>
-      <tr><td>3</td><td><a href="#ch01">01 注意力的数学</a></td><td>40 分钟</td>
-          <td>能自己推出「q·k 的方差是 d_k」，所以必须除 √d_k</td></tr>
-      <tr><td>4</td><td><a href="#ch02">02 多头与维度账本</a></td><td>40 分钟</td>
-          <td>能徒手画出 <code>(B,n,d) → (B,h,n,d/h) → (B,n,d)</code> 两次 transpose</td></tr>
-      <tr><td>5</td><td><a href="#ch03">03 位置编码</a></td><td>30 分钟</td>
-          <td>能解释消融实验里六个输入为什么全输出 <code>defba</code></td></tr>
-      <tr><td>6</td><td><a href="#ch04">04 残差与层归一化</a></td><td>40 分钟</td>
-          <td>能画出 Pre-LN / Post-LN，并说出恒等项被谁乘了雅可比</td></tr>
-      <tr><td>7</td><td><a href="#ch05">05 掩码与解码器</a></td><td>30 分钟</td>
-          <td>能说清 <code>-inf</code> 和 <code>0</code> 的差别，以及 <code>nan</code> 从哪冒出来</td></tr>
-      <tr><td>8</td><td><a href="#ch06">06 踩坑清单</a></td><td>20 分钟</td>
-          <td>能在这份代码里指出每个 bug 的原始行号</td></tr>
-      <tr><td>9</td><td><a href="#ch07">07 大模型技术路线</a>（可最后读，也可先读）</td><td>20 分钟 × 3 次</td>
-          <td>能说出四家各自「最不一样」的那一个旋钮</td></tr>
-    </tbody>
-  </table>
-
-  <p><b>如果只有三天</b>：第一天做 1–4 步（拿到基准物 + 手推 + 形状），第二天做 5–7 步并开始自己写 200 行，
-     第三天写完后跑 <code>check_grad.py</code> 对齐，再做三个消融，最后用第 9 步收尾。</p>
+  <h2 class="sec" id="order">学习顺序：只有一张表</h2>
+  <p>全书九篇，顺序就是篇序：<b>08 → 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07</b>。
+     本篇是总纲，先把地图拿到手；00 篇开始动手算。</p>
+  <p>每天读哪篇、跑哪个脚本、怎么验收，全部写在第 08 篇<b>第 15 节</b>的那张 21 天表里。
+     <b>不存在第二份计划</b>——这张表是唯一的一份，按它走就行，不用自己排。</p>
+  <p>如果只想快速看懂结构、不碰代码：08 篇第 1–5 节 → 00 篇手推 → 02 篇 → 04 篇 → 06 篇，两天能过完。
+     想让这些数字变成手上的能力，就按 15 节走，一步别跳。</p>
 
   <h2 class="sec">先看全景：一条数据流，五个部件</h2>
   <p>不要按论文目录读。按<b>数据流</b>读：一个 batch 的 token id 进来，先变成向量，加上位置信息，
@@ -161,7 +119,340 @@ python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code>
     只想先知道各家模型差在哪，可以直接跳到第 07 章，那一章不依赖前面任何一章。
   </div>
 </section>
-<article class='chapter' id='ch00'><h1 id='00-s1'>00 手推一遍注意力</h1>
+<article class='chapter' id='ch08'><h1 id='08-s1'>08 系统精讲：从全貌到能推导</h1>
+<blockquote><p>本篇是全书的总纲，排在九篇之首，建议按顺序从这一篇读起（编号 08 是它作为补写篇的原始序号，不影响阅读顺序）。00–07 篇讲的是&quot;某个设计为什么成立&quot;，本篇讲的是&quot;这东西长什么样、数据从头到尾怎么流&quot;。<strong>按&quot;你几乎全忘了&quot;来写</strong>：不假设你记得任何术语，每个概念第一次出现都用具体数字算一遍。读完全篇再回 00 篇，会发现那些推导终于有了落点。</p><p>注意本篇第 7、10–13 节是各篇的<strong>浓缩版</strong>，作用是&quot;先建立直觉&quot;；完整推导、逐项验算和实验以对应的 00–05 篇为准。同一处不要读两遍——按第 15 节的表走，它已经替你标好了什么时候读浓缩版、什么时候读正篇。</p></blockquote>
+<h2 id='08-s2' class='lead'>结论先行</h2>
+<ol><li>Transformer 拆掉所有零件，只剩两个动作：<strong>注意力</strong>让每个位置去看其他位置、按相关性混合信息；<strong>FFN</strong> 对每个位置单独做非线性变换。其余四个零件（残差、归一化、位置编码、掩码）不产生新信息，作用是让这两件事能叠几十层还训得动。</li><li>注意力没有魔法。它只做四件事：一次矩阵乘、一次缩放、一次逐行归一化、再一次矩阵乘。四步都能在纸上算完，本篇第 7 节用 3 个 token、2 维、全整数的规模手推，数字与 <code>code/hand_attn.py</code> 的差是 <strong>0.00e+00</strong>。</li><li>如果你半年前学过一遍、现在说不清细节，那不是没学会，是<strong>提取失败</strong>——东西还在，取出来的路断了。对策不是重读，是每次都先试着取。第 0 节的自测和第 17 节的卡片就是干这个的。</li></ol>
+<hr>
+<h2 id='08-s3'>0. 先花三分钟测一下你在哪</h2>
+<p>下面 8 道题只考地基，不考 Transformer。先在心里答，再展开对答案。<strong>答不出是正常结果，不是挫败信号</strong>——它只决定你从哪一节开始。</p>
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q1　向量 [1, 2] 和 [3, 4] 的点积是多少？</summary>
+<div style="margin-top:8px">1×3 + 2×4 = <strong>11</strong>。规则只有一句：对应位置相乘，再全部加起来。<br>点积在 Transformer 里的角色是<strong>相似度打分</strong>——两个向量越同向，点积越大。整个注意力就是靠它给每对 token 打分。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q2　一个 (3, 2) 的矩阵乘 (2, 4) 的矩阵，结果是什么形状？</summary>
+<div style="margin-top:8px"><strong>(3, 4)</strong>。规则：<code>(m,k) × (k,n) → (m,n)</code>，中间那个 k 必须相等，乘完就消失。<br>这条规则是读懂维度账本的唯一钥匙。看到 <code>(B,n,d) × (d,d)</code> 就该立刻反应出"形状还是 (B,n,d)，只是值变了"。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q3　softmax([0, 0, 0]) 等于多少？</summary>
+<div style="margin-top:8px"><strong>[1/3, 1/3, 1/3]</strong>。三个数一样大，就应该平分概率。<br>softmax 干的事：先 exp 把每个数变成正数，再除以总和归一化。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q4　softmax([0, ln3]) 大致等于多少？（ln3 ≈ 1.1）</summary>
+<div style="margin-top:8px"><strong>[0.25, 0.75]</strong>。<code>exp(0)=1</code>、<code>exp(ln3)=3</code>，和是 4。<br>这题考手感：<strong>softmax 看的是差值，不是绝对值</strong>。第二个数只比第一个大 1.1，权重就成了 3 : 1。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q5　"embedding"是什么？一句话。</summary>
+<div style="margin-top:8px">把离散的 id（比如第 4521 号词）变成一串连续数字（比如 512 维向量）的<strong>查表操作</strong>。<br>实现上就是拿一个 <code>(V,d)</code> 的大矩阵取第 4521 行。可训练，所以模型会自己学出让相似词靠近的向量。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q6　一个 (3, 2) 的矩阵，3 和 2 分别代表什么？</summary>
+<div style="margin-top:8px"><strong>3 = 序列里有 3 个 token（行），2 = 每个 token 用 2 维向量表示（列）。</strong><br>"行是位置，列是特征"这个约定要刻进肌肉记忆。后面所有 shape 混乱，几乎都源于把这两个轴搞反。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q7　"梯度"是什么？一句话。</summary>
+<div style="margin-top:8px">"每个参数往哪个方向挪一点损失降得最快，以及挪一点能降多少"。<br>所以一个操作如果<strong>不可微</strong>，梯度就传不过去，那里就学不了东西——这是理解 softmax、掩码、argmax 一系列设计的统一视角。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">Q8　"参数"和"超参数"的区别？</summary>
+<div style="margin-top:8px"><strong>参数</strong>是训练出来的（Wq 里的那些数字）；<strong>超参数</strong>是你定的（层数 N、头数 h、学习率）。<br>后面会反复遇到"多头参数量与 h 无关"——说的就是 h 是超参数，改它不改变参数总数。</div>
+</details>
+<blockquote><p><strong>按答对数量选路线</strong>　6–8 题：地基还在，直接从第 1 节往下读，第 6 节快速扫一眼即可。3–5 题：第 6 节要读，重点看答错的几节。0–2 题：第 6 节通读一遍再往下——跳过去的结果是第 7 节的手推算不下去，你会误以为&quot;Transformer 太难&quot;，其实是点积和矩阵乘不熟。</p></blockquote>
+<hr>
+<h2 id='08-s4'>1. 它只做两件事</h2>
+<p>把 Transformer 的所有零件拆掉，剩下的核心只有两个动作：</p>
+<ol><li><strong>让每个位置去看其他位置</strong>，按相关性把别人的信息混合进来。这叫注意力。</li><li><strong>对每个位置单独做一次非线性变换</strong>。这叫 FFN。</li></ol>
+<p>其余四个零件——残差、LayerNorm、位置编码、掩码——都是配角。它们不产生新信息，作用是让上面这两件事<strong>能叠几十层还训得动</strong>。记住这句话，后面看每个设计选择都有了一个判断标准：<em>它是在解决&quot;信息怎么流动&quot;，还是在解决&quot;训练能不能稳住&quot;</em>。</p>
+<blockquote><p><strong>一句话记住</strong>　注意力负责横向混合信息，FFN 负责纵向加工信息，残差和归一化负责让几十层不塌。</p></blockquote>
+<hr>
+<h2 id='08-s5'>2. 它替代了什么</h2>
+<p>2017 年之前，处理序列的主流是 RNN/LSTM。如果这名字只剩模糊印象，记住一句就够：<strong>它一个词一个词地读，读完前一个才能读下一个</strong>。Transformer 不是为了更复杂而生的，是为了绕开这个串行结构的两个死穴：</p>
+<div class='tw'><table><thead><tr><th>死穴</th><th>为什么致命</th></tr></thead><tbody><tr><td><strong>串行依赖</strong></td><td>算第 t 步必须等第 t−1 步算完。序列长 1000 就要串行 1000 步，GPU 有一万个核也只能干等。</td></tr><tr><td><strong>长程衰减</strong></td><td>第 1 个词的信息传到第 1000 个位置，中间经过 999 次矩阵乘和激活。梯度是连乘，指数衰减。LSTM 的门控只是缓解。</td></tr></tbody></table></div>
+<p>注意力把这两个问题一起解决了：任意两个位置<strong>一步直达</strong>，路径长度恒为 1；同一层内<strong>所有位置同时计算</strong>，没有先后。</p>
+<p>代价是：要算一张 n×n 的注意力矩阵，复杂度 O(n²d)。这就是后来所有&quot;高效注意力&quot;&quot;长上下文&quot;研究的起点——它们都在跟这个平方项搏斗。</p>
+<hr>
+<h2 id='08-s6'>3. 整体架构</h2>
+<figure><svg viewBox="0 0 800 352" width="100%" font-family="MiSans, 'Microsoft YaHei', system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="150" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">编码器 × N</text><text x="465" y="26" text-anchor="middle" font-size="12.5" fill="#1f2933" font-weight="600">解码器 × N</text><rect x="55" y="40" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="60.32" text-anchor="middle" font-size="12" fill="#1f2933">多头自注意力</text><rect x="55" y="82" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="102.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="55" y="124" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="144.32" text-anchor="middle" font-size="12" fill="#1f2933">前馈 FFN</text><rect x="55" y="166" width="190" height="32" rx="7" fill="#eef3ff" stroke="#c3d5f7" stroke-width="1.2"/><text x="150" y="186.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="40" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="60.32" text-anchor="middle" font-size="12" fill="#1f2933">掩码自注意力</text><rect x="360" y="82" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="102.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="124" width="210" height="32" rx="7" fill="#fff5e6" stroke="#f0d5a8" stroke-width="1.2"/><text x="465" y="144.32" text-anchor="middle" font-size="12" fill="#1f2933">交叉注意力  K,V←编码器</text><rect x="360" y="166" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="186.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><rect x="360" y="208" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="228.32" text-anchor="middle" font-size="12" fill="#1f2933">前馈 FFN</text><rect x="360" y="250" width="210" height="32" rx="7" fill="#eefaf4" stroke="#bfe6d6" stroke-width="1.2"/><text x="465" y="270.32" text-anchor="middle" font-size="12" fill="#1f2933">Add &amp; LayerNorm</text><path d="M 252 56 V 184" fill="none" stroke="#2f6df6" stroke-width="1.3"/><line x1="252" y1="140" x2="354" y2="140" stroke="#2f6df6" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/><text x="303" y="130" text-anchor="middle" font-size="10.5" fill="#2f6df6" font-weight="normal">K, V</text><line x1="572" y1="140" x2="634" y2="140" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><rect x="636" y="124" width="126" height="30" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="699" y="143.32" text-anchor="middle" font-size="12" fill="#1f2933">Linear</text><rect x="636" y="162" width="126" height="30" rx="7" fill="#fff" stroke="#d3dae3" stroke-width="1.2"/><text x="699" y="181.32" text-anchor="middle" font-size="12" fill="#1f2933">Softmax</text><line x1="699" y1="156" x2="699" y2="160" stroke="#6b7785" stroke-width="1"/><text x="699" y="212" text-anchor="middle" font-size="11" fill="#6b7785" font-weight="normal">P(y_t)</text><line x1="150" y1="316" x2="150" y2="200" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><line x1="465" y1="316" x2="465" y2="284" stroke="#6b7785" stroke-width="1.3" marker-end="url(#ah)"/><text x="160" y="300" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">+ 位置编码</text><text x="475" y="300" text-anchor="start" font-size="10.5" fill="#6b7785" font-weight="normal">+ 位置编码</text><text x="150" y="336" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">源序列 X  (B, n, d)</text><text x="465" y="336" text-anchor="middle" font-size="11.5" fill="#1f2933" font-weight="normal">目标序列 Y（右移一位）</text></svg><figcaption>数据只朝一个方向流动：编码器把源序列压成 (B,n,d) 的上下文化表示；解码器每层先看自己（掩码自注意力），再通过交叉注意力去编码器输出里取信息（Q 来自解码器，K/V 来自编码器），最后接 Linear+Softmax 出词表概率。</figcaption></figure>
+<p>原论文的架构是<strong>编码器—解码器</strong>成对出现的。看下面这张图时注意箭头的方向，尤其是&quot;编码器输出去了哪里&quot;。</p>
+<p>读图的三个要点：</p>
+<div class='tw'><table><thead><tr><th>位置</th><th>要看清什么</th></tr></thead><tbody><tr><td>左侧</td><td>编码器的自注意力是<strong>双向</strong>的，每个位置能看全部输入</td></tr><tr><td>右侧</td><td>解码器的自注意力是<strong>掩码</strong>的，只能看左边</td></tr><tr><td>中间那条跨列箭头</td><td>编码器输出只喂给<strong>交叉注意力</strong>的 K 和 V，不直接喂给解码器其他部分</td></tr></tbody></table></div>
+<p>编码器输出不进别的地方，这一点很多人记错。解码器拿到的&quot;原文信息&quot;，全部经交叉注意力这一条路。</p>
+<hr>
+<h2 id='08-s7'>4. 编码器与解码器各自的职责</h2>
+<p>用翻译举例：原文&quot;我爱你&quot;，目标&quot;I love you&quot;。假设模型已经吐出了&quot;I&quot;，正在预测下一个词。</p>
+<div class='tw'><table><thead><tr><th>部分</th><th>看到什么</th><th>职责</th></tr></thead><tbody><tr><td><strong>编码器</strong></td><td>完整的中文原句，三个词互相都能看见（双向）</td><td>把&quot;我爱你&quot;压缩成三个富含全句信息的向量，相当于&quot;读懂了&quot;</td></tr><tr><td><strong>解码器</strong></td><td>已生成的&quot;I&quot;，看不到还没生成的&quot;you&quot;</td><td>结合&quot;I&quot;和编码器给的语义，算出下一个词是 love 的概率</td></tr></tbody></table></div>
+<p>关键在<strong>交叉注意力</strong>：它的 Query 来自解码器（&quot;我现在要找什么信息&quot;），Key 和 Value 来自编码器输出（&quot;原文有什么可查&quot;）。这一步是编码器和解码器唯一的连接点。</p>
+<blockquote><p><strong>现代大模型为什么只有解码器</strong>　GPT / LLaMA / Qwen 全是 decoder-only。因为任务统一成了&quot;给定前文预测下一个 token&quot;，不需要&quot;先完整读入再生成&quot;的两段式结构。编码器的双向理解被折进同一个栈里——虽然用了因果掩码，但多层堆叠后每个位置间接获得了全局信息。</p></blockquote>
+<hr>
+<h2 id='08-s8'>5. shape 全程账本</h2>
+<p>这张表不用背，用三次自然会记住。d = d_model，V = 词表大小，B = batch，n/m = 序列长度。</p>
+<div class='tw'><table><thead><tr><th>阶段</th><th>形状</th><th>含义</th></tr></thead><tbody><tr><td>输入 token ids</td><td><code>(B, n)</code></td><td>每个元素是词表下标</td></tr><tr><td>Embedding</td><td><code>(B, n, d)</code></td><td>查表变成向量</td></tr><tr><td>+ 位置编码</td><td><code>(B, n, d)</code></td><td>形状不变，值变了</td></tr><tr><td>Q / K / V</td><td><code>(B, n, d)</code></td><td>各自一个线性投影</td></tr><tr><td>每个头的 Q</td><td><code>(B, h, n, d/h)</code></td><td>拆头</td></tr><tr><td>注意力权重 A</td><td><code>(B, h, n, n)</code></td><td>平方项就在这</td></tr><tr><td>多头输出</td><td><code>(B, n, d)</code></td><td>拼接后过 Wo</td></tr><tr><td>FFN 中间层</td><td><code>(B, n, 4d)</code></td><td>先扩四倍再压回</td></tr><tr><td>输出 logits</td><td><code>(B, m, V)</code></td><td>每个位置对全词表的打分</td></tr></tbody></table></div>
+<p><strong>这张表是本篇最有用的东西。</strong> 后面任何一处看不懂，先回来查形状——90% 的困惑是形状对不上，不是概念不懂。</p>
+<hr>
+<h2 id='08-s9'>6. 手算要用的五个工具</h2>
+<p>第 7 节的手推要用到五样东西。很多人卡在那里，不是因为注意力难，是因为<strong>点积算错一位、矩阵乘记错顺序、softmax 忘了它的性质</strong>。先把工具练熟，第 7 节就只是&quot;照着流程走&quot;。</p>
+<h3 id='08-s10'>6.1 点积：给两个向量打一个分</h3>
+<p>两个长度相同的向量，对应位置相乘再全部相加。结果是一个<strong>数</strong>，不是向量。</p>
+<pre><code>[1, 2] · [3, 4] = 1×3 + 2×4 = 3 + 8 = 11</code></pre>
+<p>几何意义只需记一句：<strong>两个向量方向越一致，点积越大</strong>。同向为正、垂直为 0、反向为负。注意力就是拿这个数当&quot;相关性得分&quot;。</p>
+<blockquote><p><strong>20 秒小题</strong>　算 <code>[1, 1] · [2, 1]</code>，答案 3。这个数在第 7 节会原样出现，就是手推里的 <code>S[0][2]</code>。你提前算过一次，到时候就不会觉得公式是从天上掉下来的。</p></blockquote>
+<h3 id='08-s11'>6.2 矩阵乘：只记形状规则就够</h3>
+<p>手算时只需要两个事实：形状遵循 <code>(m,k) × (k,n) → (m,n)</code>；结果的第 i 行第 j 列 = 左边第 i 行与右边第 j 列的点积。</p>
+<pre><code>X = [[1, 0],      Wq = [[1, 1],
+     [0, 1],            [0, 1]]
+     [1, 1]]        (3,2) × (2,2) → (3,2)
+
+X·Wq = [[1, 1],
+        [0, 1],
+        [1, 2]]</code></pre>
+<p>手算第一行：<code>[1,0]</code> 与 Wq 第一列 <code>[1,0]</code> 点积 = 1，与第二列 <code>[1,1]</code> 点积 = 1，得 <code>[1,1]</code>。<strong>这就是第 7 节&quot;生成 Q&quot;那一步的全部计算。</strong></p>
+<p>每写一次矩阵乘，先在纸上标出两边形状，确认中间那个数相等。你以后 90% 的 bug 都是形状不对，而且 numpy 的形状错误往往不报错，只悄悄算出个错东西。</p>
+<h3 id='08-s12'>6.3 softmax：把打分变成概率</h3>
+<p>三步：每个数取 exp（变成正数）→ 求和 → 各自除以总和。输出一定全正、和为 1。</p>
+<pre><code>softmax([2, 1, 0])
+exp → [7.389, 2.718, 1.000]      # e²≈7.389, e¹≈2.718, e⁰=1
+和  → 11.107
+结果 → [0.665, 0.245, 0.090]      # 加起来 = 1.000</code></pre>
+<p>两个必须有的手感：</p>
+<ul><li><strong>它对差值敏感，对整体平移不敏感</strong>。<code>softmax([2,1,0])</code> 和 <code>softmax([102,101,100])</code> 结果完全一样——所以实现里常减去最大值，只为防 exp 溢出，不改变结果。</li><li><strong>差值一拉大，就接近 one-hot</strong>。这就是第 8 节为什么要除以 √d_k。</li></ul>
+<blockquote><p><strong>20 秒小题</strong>　<code>softmax([0, 0])</code> = <code>[0.5, 0.5]</code>。太简单？记住它——&quot;没信息的时候就平分&quot;，这个基准感在后面判断权重是否合理时很有用。</p></blockquote>
+<h3 id='08-s13'>6.4 embedding：把 id 变成向量</h3>
+<p>模型不认识&quot;猫&quot;这个字，只认识编号，比如 4521。embedding 就是一次查表：</p>
+<pre><code>E 是一个 (V, d) 的矩阵，V = 词表大小（比如 50000），d = 向量维度（比如 512）
+token id = 4521  →  取 E 的第 4521 行  →  得到一个 512 维向量</code></pre>
+<p>等价写法是 <code>one-hot(4521) × E</code>：one-hot 只有一个 1，乘出来正好是那一行。所以&quot;查表&quot;和&quot;矩阵乘&quot;在这里是同一件事，这也是为什么 embedding 可以被训练。</p>
+<p>关键点：<strong>这个矩阵是学出来的</strong>。训练结束后语义相近的词会靠得比较近——不是有人告诉它，是梯度把它推过去的。</p>
+<h3 id='08-s14'>6.5 梯度：为什么&quot;可微&quot;是硬要求</h3>
+<p>一句话：<strong>梯度告诉你每个参数该往哪边挪、挪多少能让损失降最快</strong>。训练就是反复&quot;算梯度 → 挪一小步&quot;。</p>
+<p>由此推出一条贯穿全书的判断标准：<strong>任何不可微的操作，都会在那里切断梯度</strong>。所以：</p>
+<ul><li>softmax 不用 argmax（不可微），而是&quot;软&quot;的加权——这就是&quot;软查表&quot;这个名字的来历</li><li>掩码必须用 −∞ 而不是&quot;乘 0&quot;，保证 <code>exp(−∞)=0</code> 这个极限是干净的</li><li>残差之所以关键，是因为它给梯度留了一条 <code>∂(x+f(x))/∂x = I + J</code> 的恒等通路</li></ul>
+<div class='tw'><table><thead><tr><th>工具</th><th>第一次用到的位置</th><th>用在干什么</th></tr></thead><tbody><tr><td>点积</td><td>第 7 节 步骤 2</td><td>Q·Kᵀ 给每对 token 打相关性分</td></tr><tr><td>矩阵乘 / 形状</td><td>第 7 节 步骤 1</td><td>X·W 把输入投影成 Q、K、V</td></tr><tr><td>softmax</td><td>第 7 节 步骤 4</td><td>把打分变成和为 1 的权重</td></tr><tr><td>embedding</td><td>第 3 节 图</td><td>token id → 向量，进模型的入口</td></tr><tr><td>梯度 / 可微</td><td>第 8 节、第 12 节</td><td>解释缩放因子、残差、归一化的存在理由</td></tr></tbody></table></div>
+<blockquote><p><strong>过关标准</strong>　合上这篇，能在纸上独立完成三件事，就可以进第 7 节：① 算 <code>[1,2]·[3,4]</code>　② 写出 <code>(3,2)×(2,2)</code> 的结果形状　③ 手算 <code>softmax([0,0])</code> 并说明缩放因子为什么是 √d_k 而不是 d_k。</p></blockquote>
+<hr>
+<h2 id='08-s15'>7. 六步手推：注意力到底算了什么</h2>
+<p>下面这组数字是 <code>code/hand_attn.py</code> 的真实输出，只是按手算顺序重排了一次。规模取到最小：3 个 token，每个 2 维。全程只用第 6 节的三样东西。</p>
+<p><strong>步骤 0　输入。</strong> X 是 3 行 2 列，行是 token，列是特征。</p>
+<pre><code>X = [[1, 0],
+     [0, 1],
+     [1, 1]]        # shape (3, 2)</code></pre>
+<p><strong>步骤 1　生成 Q / K / V。</strong> 三个 2×2 矩阵，三次独立的投影。</p>
+<pre><code>Wq = [[1, 1],   Wk = [[1, 0],   Wv = [[1, 1],
+      [0, 1]]         [1, 1]]         [1, 0]]
+
+Q = X·Wq = [[1, 1],   K = X·Wk = [[1, 0],   V = X·Wv = [[1, 1],
+            [0, 1],               [1, 1],               [1, 0],
+            [1, 2]]               [2, 1]]               [2, 1]]</code></pre>
+<p>手算第一行验一下：<code>x1 = [1, 0]</code>，乘 Wq 得 <code>[1×1+0×0, 1×1+0×1] = [1, 1]</code>。</p>
+<blockquote><p><strong>这里有个容易忽略的事实</strong>　同一个 <code>x1 = [1,0]</code>，乘三个不同的 W，得到 <code>[1,1]</code>、<code>[1,0]</code>、<code>[1,1]</code>。<strong>同一个词在不同角色下是不同的向量。</strong> 这就是三套投影的意义，光看公式体会不到，手算一遍才看得见。</p></blockquote>
+<p><strong>步骤 2　打分 S = Q·Kᵀ（还没缩放）。</strong></p>
+<pre><code>S_raw = [[1, 2, 3],
+         [0, 1, 1],
+         [1, 3, 4]]     # shape (3, 3)</code></pre>
+<p>手算 <code>S[0][2]</code>：q1 = [1,1] 与 k3 = [2,1] 的点积 = 1×2 + 1×1 = <strong>3</strong>。这一行读作：t1 的查询跟 t3 的标签匹配得 3 分。</p>
+<p><strong>步骤 3　缩放：除以 √d_k。</strong> 这里 d_k = 2，√2 ≈ 1.4142。</p>
+<pre><code>S = [[0.707, 1.414, 2.121],
+     [0.000, 0.707, 0.707],
+     [0.707, 2.121, 2.828]]</code></pre>
+<p><strong>步骤 4　softmax，逐行做。</strong> 每一行单独归一化，让这一行权重加起来等于 1。</p>
+<pre><code>exp([0.707, 1.414, 2.121]) = [0.243, 0.493, 1.000]
+求和 = 1.736
+归一化 → [0.140, 0.284, 0.576]
+
+A = [[0.140, 0.284, 0.576],
+     [0.198, 0.401, 0.401],
+     [0.074, 0.306, 0.620]]
+每行之和：1.000</code></pre>
+<p><strong>步骤 5　加权求和 O = A·V。</strong></p>
+<pre><code>O[0] = 0.140×[1,1] + 0.284×[1,0] + 0.576×[2,1]
+     = [1.576, 0.716]
+
+O = [[1.576, 0.716],
+     [1.401, 0.599],
+     [1.620, 0.694]]</code></pre>
+<p>输出形状和输入一样，还是 3 个 2 维向量。但<strong>内容已经变了</strong>——每个位置都掺进了其他位置的信息，掺多少由权重决定。</p>
+<p><strong>步骤 6　验算。</strong> 拿结果和 <code>tf_numpy.py</code> 的实现对比，最大绝对误差 <strong>0.00e+00</strong>。手算和代码完全一致，说明两边都没错。</p>
+<pre><code>cd code
+python hand_attn.py</code></pre>
+<hr>
+<h2 id='08-s16'>8. 为什么要除以 √d_k</h2>
+<p>这个缩放因子不是拍脑袋定的，是<strong>让方差恒为 1 的唯一选择</strong>。推导很短：</p>
+<p>设 q 和 k 的每个分量独立、均值 0、方差 1。点积是 d_k 项相加，每项 <code>q_i·k_i</code> 的方差是 1，所以和方差是 d_k，<strong>标准差是 √d_k</strong>。除以 √d_k 之后方差回到 1，与 d_k 无关。</p>
+<p>不除会怎样？d_k = 64 时 logits 的标准差是 8。softmax 的输入相差 8 个标准差，输出会极度接近 one-hot。而 one-hot 的 softmax 梯度几乎为 0——梯度传不回 Q 和 K 了。</p>
+<blockquote><p><strong>这里要纠正一个常见说法</strong>　不是笼统的&quot;防止梯度消失&quot;，准确机制是：<strong>softmax 饱和 → 输出接近 one-hot → 雅可比接近 0 → 传回 q/k 的梯度被压没</strong>。<code>demo_attention.py</code> 实验 3 实测：不缩放时单层梯度被压 <strong>8 倍</strong>。这个数字是跑出来的。</p></blockquote>
+<hr>
+<h2 id='08-s17'>9. 一个反直觉的事实：A 不对称</h2>
+<p>看第 7 节手推结果里的这两个数：</p>
+<pre><code>A[0][2] = 0.576　　A[2][0] = 0.074</code></pre>
+<p>t1 对 t3 的关注度是 0.576，而 t3 对 t1 只有 0.074，差了近 8 倍。</p>
+<p>这正是 Q/K 分开带来的：<strong>&quot;我关注你&quot;和&quot;你关注我&quot;是两件事</strong>，因为它们用的是不同的投影矩阵。如果共用一套参数，这个矩阵必然对称，模型就失去了这部分表达能力。</p>
+<p>很多教程一句&quot;注意力矩阵&quot;带过，会让人误以为它对称。你手算过一遍，就不会有这个误解。</p>
+<hr>
+<h2 id='08-s18'>10. 多头注意力</h2>
+<p>最常见的误解：以为多头就是并排跑 h 个完整的注意力层。不是。<strong>多头是把 d 维空间切成 h 份，每个头在 d/h 维的子空间里独立做注意力。</strong></p>
+<p>为什么要这样？一个注意力只能表达*一种*相关性模式。但语言里同时存在多种关系：语法依赖（主谓）、指代（它指谁）、邻近偏好。多头让模型在一层里同时学这些模式。</p>
+<p>以 d = 512、h = 8 为例，形状的变化：</p>
+<pre><code>X        (B, n, 512)
+  × Wq   → Q  (B, n, 512)
+  reshape → (B, n, 8, 64)
+  transpose → (B, 8, n, 64)      ← 每个头独立
+
+每头：Q(b,8,n,64) × Kᵀ(b,8,64,n) → (B, 8, n, n)
+      softmax 逐行
+      × V(b,8,n,64) → (B, 8, n, 64)
+
+concat   → (B, n, 512)
+  × Wo   → (B, n, 512)</code></pre>
+<blockquote><p><strong>这一步最容易写错</strong>　<code>reshape(B,n,h,d_k)</code> 之后必须 <code>transpose(0,2,1,3)</code>。顺序反了<strong>不会报错</strong>，只是每个头拿到的是错位的数据——模型照样能跑、loss 照样降，但学得很差。</p></blockquote>
+<p>参数量是个反直觉的点：</p>
+<div class='tw'><table><thead><tr><th>矩阵</th><th>参数量</th></tr></thead><tbody><tr><td>Wq, Wk, Wv</td><td>3 × d²</td></tr><tr><td>输出投影 Wo</td><td>d²</td></tr><tr><td><strong>合计</strong></td><td><strong>4d² = 4 × 512² ≈ 1.05M</strong></td></tr></tbody></table></div>
+<p>h = 1 是这个数，h = 8 是这个数，h = 16 还是这个数。<strong>&quot;每个头有自己的投影矩阵&quot;在实现上等价于把一个大矩阵按列切成 h 块。</strong> 多头改变的是信息的组织方式，不是模型的容量。</p>
+<hr>
+<h2 id='08-s19'>11. 位置编码</h2>
+<p>注意力天生对顺序无感。这不是&quot;效果不好&quot;，是<strong>数学上就看不见顺序</strong>——性质叫置换等变：把输入的行打乱，输出也只是同样打乱，其余完全不变。</p>
+<pre><code>Attention(P·X) = P·Attention(X)　（P 为任意置换矩阵）</code></pre>
+<p>原因很直接：<code>A·V</code> 的每一行是 V 若干行的加权和，而权重只由内容（Q、K 的点积）决定，与&quot;这是第几行&quot;无关。所以&quot;我爱你&quot;和&quot;你爱我&quot;，不加位置信息时模型看到的是同一堆向量。</p>
+<p><code>exp_nope.py</code> 做了实测：去掉位置编码后，六个不同的输入全部输出同一个答案 <code>defba</code>。</p>
+<p>正弦编码的公式教科书都会给：</p>
+<pre><code>PE(pos, 2i)   = sin(pos / 10000^(2i/d))
+PE(pos, 2i+1) = cos(pos / 10000^(2i/d))</code></pre>
+<p>但真正让这个设计成立的性质是另一条：</p>
+<pre><code>PE(pos + k) = Mk · PE(pos)，Mk 只与偏移 k 有关</code></pre>
+<p>意思是：<strong>相对位移 k 对应一个固定的线性变换</strong>。模型只要学会&quot;往前看 3 个位置&quot;这个变换一次，就能用在所有位置上，不用为每个绝对位置单独学。这才是它能泛化的原因。</p>
+<blockquote><p><strong>为什么现代模型改用 RoPE</strong>　正弦编码是<strong>加</strong>在 embedding 上的，会改变向量本身的内容。RoPE 不动输入，而是把 q 和 k 旋转一个与位置成正比的角度，旋转后 <code>q·k</code> 只依赖位置差。好处：不污染内容向量、相对位置性质是内建的、可配合插值做长上下文外推（LLaMA 扩上下文的基础）。</p></blockquote>
+<p>顺带纠正一个流传很广的说法：正弦编码的<strong>外推能力其实很弱</strong>，训练 512 测 1024 会明显掉。真正做长上下文靠的是 RoPE 插值、位置内插或 ALiBi。</p>
+<hr>
+<h2 id='08-s20'>12. 残差与归一化</h2>
+<p>没有残差时，第 l 层输出是 <code>y = f(x)</code>，反向传播的雅可比是 Jf。堆 L 层，梯度要连乘 L 个雅可比，深层几乎必然衰减或爆炸。</p>
+<p>加上残差后 <code>y = x + f(x)</code>：</p>
+<pre><code>∂y/∂x = I + Jf</code></pre>
+<p>那个 <strong>I</strong> 就是恒等通路。哪怕 Jf 全是 0，梯度也能原样传回去。<strong>梯度至少有一条不被衰减的路，且与深度无关</strong>——这句话是理解残差的全部。</p>
+<p>为什么是 LayerNorm 不是 BatchNorm：</p>
+<div class='tw'><table><thead><tr><th></th><th>BN</th><th>LN</th></tr></thead><tbody><tr><td>归一化维度</td><td>在 batch 维上，逐特征</td><td>在特征维上，逐 token</td></tr><tr><td>依赖 batch</td><td>是，batch=1 没法用</td><td>否，单条也能算</td></tr><tr><td>变长序列</td><td>难处理</td><td>天然支持</td></tr></tbody></table></div>
+<p>NLP 里序列长度可变、batch 可能很小，BN 的统计量不稳定。LN 对每个 token 自己的 d 个特征做归一化，与别的样本无关。</p>
+<pre><code>LN(x) = (x − μ) / √(σ² + ε) · γ + β　（μ, σ² 对每个 token 的 d 维算）</code></pre>
+<p>Pre-LN 与 Post-LN 的差别，是&quot;能不能训得动&quot;的关键：</p>
+<div class='tw'><table><thead><tr><th>结构</th><th>公式</th><th>特点</th></tr></thead><tbody><tr><td><strong>Post-LN</strong>（原论文）</td><td><code>x = LN(x + Sublayer(x))</code></td><td>恒等路径被 LN 挡住，深层难训，必须 warmup</td></tr><tr><td><strong>Pre-LN</strong>（现代主流）</td><td><code>x = x + Sublayer(LN(x))</code></td><td>残差流是纯的，好训；但方差随深度增长</td></tr></tbody></table></div>
+<p><code>exp_depth.py</code> 实测：Pre-LN 的残差流方差从 1.65 涨到 31.96（32 层），涨了近 19 倍。这就是后来各种稳定化技巧要处理的问题。</p>
+<p>RMSNorm 只除均方根、不减均值，看起来是简化，其实有道理：</p>
+<pre><code>RMSNorm(x) = x / √(mean(x²) + ε) · γ</code></pre>
+<p>LN 里减均值那一步，<strong>对常数方向的梯度导数为 0</strong>（那是被投影掉的零空间）。既然这个方向本来就不传梯度，不如直接不做，省一点计算，效果基本相当。LLaMA 系列用的就是它。</p>
+<hr>
+<h2 id='08-s21'>13. 掩码与训练</h2>
+<p>解码器生成时，第 t 个位置只能看 ≤ t 的位置，不能偷看后面的答案。做法是在打分矩阵的<strong>上三角（不含对角线）填 −∞</strong>，softmax 之后这些位置权重严格为 0。</p>
+<p>为什么必须 −∞ 不能填 0：</p>
+<pre><code>softmax(0) = e⁰ / Σ = 1 / Σ &gt; 0</code></pre>
+<p>填 0 的&quot;遮住&quot;其实是&quot;稍微少看一点&quot;，模型仍然能看到未来。只有 <code>exp(−∞) = 0</code> 才是严格屏蔽。</p>
+<p>那全填 −∞ 呢？如果某一行全是 −∞，softmax 分母是 0，输出 NaN。更糟的是 NaN 会顺着反向传播<strong>污染所有参数</strong>，而且往往不立刻报错——你只会看到 loss 变成 nan，然后找不到原因。</p>
+<blockquote><p><strong>最隐蔽的崩溃</strong>　典型触发场景：padding 掩码和因果掩码叠加时，某个位置既被 padding 遮、又被因果遮，整行变成 −∞。第 06 篇的踩坑清单里这类案例不少，其中三个 bug 是<strong>不报错</strong>的，只是模型悄悄学不好。</p></blockquote>
+<p>训练语言模型时，输入和目标错开一位：输入 <code>x[:-1]</code>，目标 <code>x[1:]</code>。第 t 个位置的输出负责预测第 t+1 个 token。这样一次前向就能对每个位置算一个损失，训练效率最高。这叫 label shift。</p>
+<hr>
+<h2 id='08-s22'>14. 大模型脉络（碎片时间读）</h2>
+<p>这一节不需要坐下来专门学，通勤、排队时扫一遍就行。目标是建立&quot;听到一个新模型名，能大致猜到它属于哪条路线&quot;的判断力。</p>
+<p>从 2017 到今天，Transformer 的骨架（decoder-only、残差、注意力 + FFN）没变过。所有差异都发生在这五个地方：</p>
+<div class='tw'><table><thead><tr><th>#</th><th>旋钮</th><th>选项与取舍</th></tr></thead><tbody><tr><td>1</td><td>归一化的位置与类型</td><td>Post-LN / Pre-LN / RMSNorm。位置决定训练稳不稳，类型决定省不省算力</td></tr><tr><td>2</td><td>位置编码</td><td>正弦 / 可学习 / RoPE / ALiBi。决定长上下文能力</td></tr><tr><td>3</td><td>注意力变体</td><td>MHA / MQA / GQA / MLA / 稀疏。决定推理时的 KV cache 开销</td></tr><tr><td>4</td><td>FFN 还是 MoE</td><td>SwiGLU / GeGLU / MoE。决定参数量与激活量的关系</td></tr><tr><td>5</td><td>词表与分词</td><td>BPE / SentencePiece / tiktoken。决定多语言能力和序列长度</td></tr></tbody></table></div>
+<p>四家的性格差异：</p>
+<div class='tw'><table><thead><tr><th></th><th>GPT</th><th>LLaMA</th><th>GLM</th><th>Qwen</th></tr></thead><tbody><tr><td><strong>一句话</strong></td><td>系统集成 + RL 做到极致</td><td>开源共识的标准块</td><td>从目标函数出发</td><td>全尺寸覆盖 + 效率探索</td></tr><tr><td><strong>归一化</strong></td><td>官方未公开</td><td>Pre-RMSNorm</td><td>Pre-RMSNorm</td><td>Pre-RMSNorm</td></tr><tr><td><strong>位置编码</strong></td><td>官方未公开</td><td>RoPE</td><td>2D RoPE</td><td>RoPE</td></tr><tr><td><strong>注意力</strong></td><td>官方未公开</td><td>GQA</td><td>GQA</td><td>GQA → 混合线性</td></tr><tr><td><strong>FFN</strong></td><td>官方未公开</td><td>SwiGLU</td><td>SwiGLU</td><td>SwiGLU / MoE</td></tr></tbody></table></div>
+<p><strong>读代码建议从 LLaMA 开始</strong>：Pre-RMSNorm + SwiGLU + RoPE + GQA 四个件都清晰，没有历史包袱。看懂它再看 GLM 和 Qwen，就是看它们在哪个旋钮上做了不同选择。</p>
+<p>三代节奏：</p>
+<div class='tw'><table><thead><tr><th>阶段</th><th>在拼什么</th><th>代表成果</th></tr></thead><tbody><tr><td><strong>2023 年前</strong></td><td>&quot;块内配方&quot;——每层里面怎么搭</td><td>Pre-RMSNorm + SwiGLU + RoPE + GQA 收敛成开源共识</td></tr><tr><td><strong>2024–2025</strong></td><td>&quot;稀疏与长上下文&quot;——怎么用更少算力吃更多 token</td><td>MoE、MLA（低秩压缩 KV）、稀疏注意力</td></tr><tr><td><strong>2025–2026</strong></td><td>&quot;推理与系统&quot;——怎么让模型想得更久、调更多工具</td><td>混合思考、Agent、循环深度、路由</td></tr></tbody></table></div>
+<p>规律是：<strong>每往前一代，创新点离&quot;模型结构&quot;越远，离&quot;训练方法和系统&quot;越近</strong>。所以现在读论文光看架构图已经不够了。</p>
+<blockquote><p>更细的版本在第 07 篇，那一篇明确标注了&quot;哪些是官方口径、哪些是推测&quot;。读的时候注意看这个标注——市面上讲路线差异的内容，大半不标注。</p></blockquote>
+<hr>
+<h2 id='08-s23'>15. 学习顺序与复习节奏（全书唯一的进度表）</h2>
+<p>全书九篇，顺序就是篇序：<strong>08 → 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07</strong>。本篇是总纲，先把地图拿到手，再进 00 篇动手算。</p>
+<p><strong>这一张表是唯一的进度表</strong>，别再另找计划。每天 40–60 分钟，分两段：前 5 分钟回忆，后面读 + 算。周日不学新的，只复盘。</p>
+<blockquote><p><strong>三条规则，比学什么更重要</strong></p><p>① <strong>每次开头 5 分钟白纸回忆</strong>：不看资料，拿白纸写&quot;上次学了什么&quot;，写不出再翻。写不出的地方才是真正要补的。</p><p>② <strong>按 1 / 3 / 7 / 21 天复习</strong>，只复习当时答不出的那几条，不复习全部。</p><p>③ <strong>复习只做题，不重读</strong>。重读带来的是熟悉感（流利错觉），不是掌握。</p></blockquote>
+<div class='tw'><table><thead><tr><th>天</th><th>读哪篇 · 跑什么</th><th>验收（能说出来才算过）</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>08 篇 §0–§5：自测、两个动作、整体架构、shape 账本；跑 <code>check_grad.py</code></td><td>不看资料画出架构图，指出编码器输出喂给了谁；9 个 OK</td></tr><tr><td><strong>D2</strong></td><td>08 篇 §6.1–6.3：点积、矩阵乘、softmax</td><td>三道小题全对，能说清 softmax 只看差值</td></tr><tr><td><strong>D3</strong></td><td>08 篇 §6.4–6.5 + <strong>00 篇 §0–§1</strong>：embedding、可微、Q/K/V 从哪来</td><td>能说清&quot;为什么不能让 Q=K=V=X&quot;的两条理由</td></tr><tr><td><strong>D4</strong></td><td><strong>00 篇 §2–§6 手推四步</strong> + 跑 <code>hand_attn.py</code></td><td>拿纸独立算出 <code>A[0][2] = 0.576</code>，与代码差 0.00e+00</td></tr><tr><td><strong>D5</strong></td><td>00 篇手推<strong>不看资料</strong>再算一遍 + 08 篇 §8–§9</td><td>默写公式，说明为什么除以 √d_k；解释 A 为什么不对称</td></tr><tr><td><strong>D6</strong></td><td><strong>01 篇</strong>（注意力的数学）+ 跑 <code>demo_attention.py</code></td><td>能自己推出&quot;q·k 的方差是 d_k&quot;，说出不缩放时梯度被压几倍</td></tr><tr><td><strong>D7</strong></td><td><strong>周复盘</strong>：白纸默画全流程，过第 17 节卡片 1–6</td><td>token → embedding → QKV → A → O 五步不断链</td></tr><tr><td><strong>D8</strong></td><td><strong>02 篇</strong>（多头与维度账本）</td><td>徒手画出 <code>(B,n,h,dk)</code> → <code>(B,h,n,dk)</code> 的两次变形</td></tr><tr><td><strong>D9</strong></td><td>读 <code>tf_numpy.py</code> 的 <code>Attention.forward</code> + 08 篇 §10</td><td>指出拆头那几行，说出顺序反了会怎样</td></tr><tr><td><strong>D10</strong></td><td><strong>03 篇</strong>（位置编码与顺序）+ 跑 <code>exp_nope.py</code></td><td>解释为什么六个输入全输出 <code>defba</code>；说出 RoPE 相比正弦编码改了什么</td></tr><tr><td><strong>D11</strong></td><td><strong>04 篇</strong>（残差与层归一化）+ 跑 <code>exp_depth.py</code></td><td>说出 Post-LN 的恒等路径被谁挡住、Pre-LN 的代价</td></tr><tr><td><strong>D12</strong></td><td><strong>05 篇</strong>（掩码与解码器）+ 08 篇 §13</td><td>说清 −inf 与 0 的差别，nan 从哪来，label shift 错几位</td></tr><tr><td><strong>D13</strong></td><td><strong>06 篇</strong>（踩坑清单）</td><td>复述三个&quot;不报错但学不好&quot;的 bug，能在代码里指出原始行</td></tr><tr><td><strong>D14</strong></td><td><strong>周复盘</strong>：默写 08 篇 §5 的 shape 账本，过卡片 7–12</td><td>任意给一个 shape，能推出下一层的 shape</td></tr><tr><td><strong>D15–16</strong></td><td>消融 1：去掉缩放因子，跑 <code>train_tiny.py</code></td><td>loss 怎么坏的？用 softmax 饱和解释</td></tr><tr><td><strong>D17–18</strong></td><td>消融 2：Pre-LN 换 Post-LN（去掉 warmup）</td><td>哪一层先崩？为什么</td></tr><tr><td><strong>D19–20</strong></td><td>消融 3：因果掩码的 −inf 换成 0</td><td>准确率掉到多少，为什么&quot;遮不住&quot;</td></tr><tr><td><strong>D21</strong></td><td><strong>总复盘</strong> + <strong>07 篇</strong>（大模型技术路线）</td><td>白纸重画全图、录音讲 5 分钟不卡；听到新模型能判断它在哪个旋钮上做了选择</td></tr></tbody></table></div>
+<blockquote><p><strong>只有碎片时间的版本</strong>　把每天的量切成 10 分钟一份：3 分钟回忆 + 5 分钟读一节 + 2 分钟做一道小题，一天做三份也算完成那一天。07 篇本来就不占正经学习时间，通勤时扫，不要和上面的进度混排。</p></blockquote>
+<p>最关键的是 D15–20。前两周都在重建理解，只有<strong>动手改坏再修好</strong>，知识才会变成直觉。<code>train_tiny.py</code> 的字符串反转任务只有 43,689 个参数，400 步到 100% 准确率，改一行跑十秒就能看到后果。这个反馈速度是学 Transformer 最大的优势。</p>
+<h2 id='08-s24'>16. 那份笔记的定位，与五处要覆盖的说法</h2>
+<blockquote><p><strong>先说结论：这次别拿半年前的笔记当复习材料</strong>　它是一份<strong>目录</strong>，不是一份<strong>解法</strong>。写它的时候，理解的细节其实没记进去，记进去的是&quot;有这么个概念&quot;。现在翻开，你会觉得&quot;这些我都见过&quot;，然后合上什么也说不出来。<strong>熟悉感是最危险的信号</strong>，它会让你跳过真正需要重建的部分。　正确的顺序是：先用本讲义和代码重建机制，等能自己讲一遍了，再回去翻笔记当索引——那时候它才有用。</p></blockquote>
+<p>下面五处需要覆盖掉。这不是记笔记的人的问题：这类材料的通病是<strong>给出没有出处的精确数字</strong>。</p>
+<div class='tw'><table><thead><tr><th>常见说法</th><th>问题</th><th>应该怎么理解</th></tr></thead><tbody><tr><td>&quot;8 头在大多数任务中最佳，超过 12 头会导致单头容量不足&quot;</td><td>没有这种普适结论。现代模型 h 从 12 到 128 都有</td><td>h 与 d_head = d/h 是一对要一起定的超参，经验上 d_head 取 64–128 较常见</td></tr><tr><td>&quot;多头参数量比单头减少 40%&quot;&quot;参数共享减少 30%&quot;</td><td>数字无出处，方向也错了</td><td><strong>多头与单头（同为 d_model）参数量完全相同，都是 4d²</strong></td></tr><tr><td>&quot;速度提升 4.2 倍&quot;&quot;泛化提升 15%&quot;&quot;BLEU 提升 1.8&quot;</td><td>脱离开源论文和实验条件的百分数没有意义</td><td>比较方法优劣要看任务、硬件、基线。宁可不记数字，记住趋势</td></tr><tr><td>&quot;缩放是为了防止 softmax 梯度消失&quot;</td><td>方向对，但太笼统，容易记成&quot;越大越稳&quot;</td><td>不缩放 → logits 方差随 d_k 增长 → softmax 饱和 → 雅可比趋零 → 传回 q/k 的梯度被压没</td></tr><tr><td>&quot;正弦编码可外推到更长序列&quot;</td><td>外推能力其实很弱，这正是它被 RoPE 取代的原因之一</td><td>长上下文靠 RoPE 插值、位置内插或 ALiBi</td></tr></tbody></table></div>
+<p>以后记笔记，<strong>凡是精确到小数点或百分比的数字都标出处</strong>（哪篇论文、什么实验条件）。标不出来就写趋势。这条规则对我给的数字同样适用，你也应该这样要求我。</p>
+<p>这次的笔记别重抄。只记一样东西：<strong>你做错、答不出、想不通的地方</strong>，一句话一条。重抄讲义是最低效的复习方式，抄的时候手在动、脑子没动。</p>
+<hr>
+<h2 id='08-s25'>17. 复习卡片（14 张）</h2>
+<p>用法：先答，再看。答不出的那张就是当天要补的内容——不用重读整章，只回它对应的小节。答得出的直接过。</p>
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">1　Transformer 拆到最简，核心就两个动作是什么？</summary>
+<div style="margin-top:8px"><strong>注意力</strong>：让每个位置按相关性混合其他位置的信息（横向）；<strong>FFN</strong>：对每个位置单独做非线性变换（纵向）。<br>残差、LayerNorm、位置编码、掩码都不产生新信息，只让这两件事能叠几十层还训得动。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">2　默写注意力公式，并说出每个符号的含义。</summary>
+<div style="margin-top:8px"><code>Attention(Q,K,V) = softmax(QKᵀ / √d_k) · V</code><br>Q 我要找什么；K 我提供什么标签；V 我实际给出什么内容；d_k 每个头的维度；QKᵀ 得到 (n,n) 打分矩阵，softmax 逐行归一化。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">3　为什么不能让 Q = K = V = X？</summary>
+<div style="margin-top:8px">① 没有可学的自由度——相似度完全由输入自己决定，模型无法学"这个任务该关注什么"。<br>② 被迫对称——同一个点积意味着 <code>x_i·x_j = x_j·x_i</code>，"我关注你"和"你关注我"必然相等，但语言里这是两件事。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">4　为什么缩放因子是 √d_k，不是 d_k？</summary>
+<div style="margin-top:8px">q·k 是 d_k 项相加，各分量方差为 1 时 <code>Var(q·k) = d_k</code>，<strong>标准差是 √d_k</strong>。除以 √d_k 才把方差拉回 1。<br>不除的后果链：logits 方差大 → softmax 饱和成 one-hot → 雅可比趋零 → 传回 q/k 的梯度被压没。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">5　A[0][2]=0.576、A[2][0]=0.074，说明注意力的什么性质？</summary>
+<div style="margin-top:8px"><strong>A 不对称</strong>。t1 看 t3 的权重是 t3 看 t1 的近 8 倍。原因是 Wq 和 Wk 是两套参数，所以"我关注你"和"你关注我"由不同变换决定。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">6　多头和单头（同为 d_model）的参数量谁大？</summary>
+<div style="margin-top:8px"><strong>完全相等，都是 4d²</strong>（Wq、Wk、Wv 各 d²，Wo 再 d²）。<br>实现上等价于把一个大矩阵按列切成 h 块。多头改变的是信息组织方式，不是模型容量。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">7　拆头时 shape 怎么变？顺序反了会怎样？</summary>
+<div style="margin-top:8px"><code>(B,n,d)</code> → reshape <code>(B,n,h,d_k)</code> → transpose <code>(B,h,n,d_k)</code> → 算得 <code>(B,h,n,n)</code> → 再转回拼接 <code>(B,n,d)</code>。<br><strong>顺序反了不会报错</strong>：形状能对上，模型能跑、loss 会降，但每个头拿到的是错位数据，学得很差。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">8　为什么必须加位置编码？一句话加一个式子。</summary>
+<div style="margin-top:8px">注意力是<strong>置换等变</strong>的：<code>Attention(P·X) = P·Attention(X)</code>。把输入行打乱，输出只是同样打乱，内容不变。所以"我爱你"和"你爱我"在纯注意力眼里是同一堆向量。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">9　正弦编码真正让它可泛化的性质是什么？</summary>
+<div style="margin-top:8px"><code>PE(pos + k) = Mk · PE(pos)</code>，Mk 只与偏移 k 有关——<strong>相对位移对应一个固定的线性变换</strong>。学会"往前看 3 个位置"这一个变换，就能用在所有位置上。<br>（它的外推能力其实很弱，长上下文靠的是 RoPE 插值或 ALiBi。）</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">10　残差为什么是深层网络能训的前提？写出雅可比。</summary>
+<div style="margin-top:8px"><code>y = x + f(x)</code> ⟹ <code>∂y/∂x = I + Jf</code>。那个 <strong>I</strong> 就是恒等通路：哪怕 Jf 全为 0，梯度也能原样传回去，且与深度无关。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">11　为什么用 LayerNorm 而不是 BatchNorm？</summary>
+<div style="margin-top:8px">LN 在<strong>特征维</strong>上、对每个 token 单独归一化，与 batch 里其他样本无关；BN 在 batch 维上统计，依赖 batch 大小。<br>NLP 序列变长、batch 可能很小，BN 统计量不稳，batch=1 时没法用。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">12　Pre-LN 和 Post-LN 的差别？各自代价？</summary>
+<div style="margin-top:8px">Post-LN（原论文）：<code>x = LN(x + Sublayer(x))</code>——恒等路径被 LN 挡住，深层难训，必须 warmup。<br>Pre-LN（现代主流）：<code>x = x + Sublayer(LN(x))</code>——残差流是纯的，好训，但方差随深度增长（实测 32 层涨近 19 倍）。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">13　掩码为什么必须 −∞ 而不是 0？全 −∞ 又会怎样？</summary>
+<div style="margin-top:8px"><code>softmax(0) = 1/Σ &gt; 0</code>——填 0 只是"少看一点"，并没有遮住；只有 <code>exp(−∞)=0</code> 才是严格屏蔽。<br>整行都是 −∞ 时分母为 0，输出 NaN，并沿反向传播污染所有参数，通常只表现为 loss 变 nan。</div>
+</details>
+
+<details style="margin:0 0 10px;padding:10px 14px;border:1px solid #d3dae3;border-radius:8px;background:#fbfcfd">
+<summary style="cursor:pointer;font-weight:600">14　RMSNorm 为什么可以省掉"减均值"？</summary>
+<div style="margin-top:8px">LN 里减均值那一步<strong>对常数方向的梯度导数为 0</strong>（把该方向投影掉了）。既然这个方向本来就不传梯度，不如直接不做，省算力且效果基本相当。LLaMA 系列用的就是它。</div>
+</details>
+<p>复习排期：当天睡前过一遍新学的；+1 天过昨天答错的；+3 天过这周答错过的全部；+7 天全过一遍；+21 天只过&quot;+7 天仍答错&quot;的那几张——那几张才是真正的薄弱点。</p>
+<blockquote><p><strong>判断&quot;真的会了&quot;的唯一标准</strong>　不是&quot;看得懂&quot;，也不是&quot;觉得熟&quot;，而是<strong>合上所有资料，能对着空气讲 3 分钟，中间不卡</strong>。做不到就说明还在&quot;认得出&quot;的阶段，回对应小节，不要往前推——第 7 节没通就学第 10 节，后面每一章都会加倍还回来。</p></blockquote></article><article class='chapter' id='ch00'><h1 id='00-s1'>00 手推一遍注意力</h1>
 <h2 id='00-s2' class='lead'>结论先行</h2>
 <ol><li>注意力没有&quot;魔法&quot;，它只有<strong>一次矩阵乘法、一次缩放、一次逐行归一化、再一次矩阵乘法</strong>。四步全都能在纸上算完。</li><li>手推的价值不在算出结果，而在发现两件事：<strong>同一个 X 乘三个不同的 W 会得到三个完全不同的向量</strong>；<strong>A 是不对称的</strong>，所以&quot;我关注你&quot;和&quot;你关注我&quot;是两回事。</li><li>所有数字都用 <code>code/hand_attn.py</code> 复算过，手算与 <code>tf_numpy</code> 实现的最大绝对差是 <strong>0.00e+00</strong>。</li></ol>
 <hr>

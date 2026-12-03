@@ -13,6 +13,8 @@ import math
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DOCS = [
+    # 08 是总纲，排在最前；编号沿用它作为补写篇的序号
+    ("08", "系统精讲"),
     ("00", "手推注意力"),
     ("01", "注意力的数学"),
     ("02", "多头与维度账本"),
@@ -539,13 +541,18 @@ def parse(md, doc_id, figs, toc):
     while i < n:
         s = lines[i].strip()
         if s.startswith("```"):
+            lang = s[3:].strip().lower()
             i += 1
             buf = []
             while i < n and not lines[i].strip().startswith("```"):
                 buf.append(lines[i])
                 i += 1
             i += 1
-            out.append("<pre><code>" + html.escape("\n".join(buf)) + "</code></pre>")
+            if lang == "html":
+                # ```html 块原样输出，用于 <details> 折叠问答等 markdown 表达不了的结构
+                out.append("\n".join(buf))
+            else:
+                out.append("<pre><code>" + html.escape("\n".join(buf)) + "</code></pre>")
             continue
         if not s:
             i += 1
@@ -634,55 +641,13 @@ python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code>
        后面任何一个公式看不懂，都可以去 <code>tf_numpy.py</code> 里找到它对应的那三行。</p>
   </div>
 
-  <div class="paths">
-    <div class="path">
-      <div class="p-h">路径 A · 只想看懂结构<span>2 小时</span></div>
-      <p>第 0 章通读（手推一遍，别跳）+ 第 3、4 章的「结论先行」+ 本篇所有图，代码块全部跳过。
-         重点记住：数据怎么流、形状怎么变、每个部件去掉会坏在哪。</p>
-    </div>
-    <div class="path">
-      <div class="p-h">路径 B · 要能自己实现<span>1 天</span></div>
-      <p>第 0 → 1 → 2 → 5 章按顺序读，然后合上讲义，从零写 200 行，
-         用 <code>check_grad.py</code> 的中心差分验自己写的那份。对不上就是维度或掩码错了。</p>
-    </div>
-    <div class="path">
-      <div class="p-h">路径 C · 要能改模型<span>3 天</span></div>
-      <p>全部读完，然后做三个消融：删掉位置编码、把 Pre-LN 换成 Post-LN、把掩码从 −∞ 改成 0。
-         看 loss 怎么坏——这是把「知道」变成「懂」的唯一路径。最后读第 07 章，把结构知识挂到大模型路线上。</p>
-    </div>
-  </div>
-
-  <h2 class="sec" id="order">学习顺序：九步，每步都有能验收的产物</h2>
-  <p>上面三条路径是<b>按目标分的</b>，这里是<b>按先后分的</b>。顺序不能换：第 1 步给你一个参照物，
-     第 2 步给你一次亲手算，第 3 步解释为什么，第 4 步管形状，第 5、6 步是两个补丁，
-     第 7 步把训练和推理分开，第 8 步看别人的坑，第 9 步才是出口（它不依赖前面任何一步）。</p>
-
-  <table class="order">
-    <thead><tr><th>顺序</th><th>读什么 / 做什么</th><th>花多久</th><th>做完的标志</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>跑三条命令，不读任何文字</td><td>10 分钟</td>
-          <td><code>check_grad.py</code> 打出 9 个 OK，你有了一个基准物</td></tr>
-      <tr><td>2</td><td><a href="#ch00">00 手推一遍注意力</a></td><td>40 分钟</td>
-          <td>合上讲义能算出 <code>A[0][2]=0.576</code>，并解释为什么 <code>A[2][0]=0.074</code></td></tr>
-      <tr><td>3</td><td><a href="#ch01">01 注意力的数学</a></td><td>40 分钟</td>
-          <td>能自己推出「q·k 的方差是 d_k」，所以必须除 √d_k</td></tr>
-      <tr><td>4</td><td><a href="#ch02">02 多头与维度账本</a></td><td>40 分钟</td>
-          <td>能徒手画出 <code>(B,n,d) → (B,h,n,d/h) → (B,n,d)</code> 两次 transpose</td></tr>
-      <tr><td>5</td><td><a href="#ch03">03 位置编码</a></td><td>30 分钟</td>
-          <td>能解释消融实验里六个输入为什么全输出 <code>defba</code></td></tr>
-      <tr><td>6</td><td><a href="#ch04">04 残差与层归一化</a></td><td>40 分钟</td>
-          <td>能画出 Pre-LN / Post-LN，并说出恒等项被谁乘了雅可比</td></tr>
-      <tr><td>7</td><td><a href="#ch05">05 掩码与解码器</a></td><td>30 分钟</td>
-          <td>能说清 <code>-inf</code> 和 <code>0</code> 的差别，以及 <code>nan</code> 从哪冒出来</td></tr>
-      <tr><td>8</td><td><a href="#ch06">06 踩坑清单</a></td><td>20 分钟</td>
-          <td>能在这份代码里指出每个 bug 的原始行号</td></tr>
-      <tr><td>9</td><td><a href="#ch07">07 大模型技术路线</a>（可最后读，也可先读）</td><td>20 分钟 × 3 次</td>
-          <td>能说出四家各自「最不一样」的那一个旋钮</td></tr>
-    </tbody>
-  </table>
-
-  <p><b>如果只有三天</b>：第一天做 1–4 步（拿到基准物 + 手推 + 形状），第二天做 5–7 步并开始自己写 200 行，
-     第三天写完后跑 <code>check_grad.py</code> 对齐，再做三个消融，最后用第 9 步收尾。</p>
+  <h2 class="sec" id="order">学习顺序：只有一张表</h2>
+  <p>全书九篇，顺序就是篇序：<b>08 → 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07</b>。
+     本篇是总纲，先把地图拿到手；00 篇开始动手算。</p>
+  <p>每天读哪篇、跑哪个脚本、怎么验收，全部写在第 08 篇<b>第 15 节</b>的那张 21 天表里。
+     <b>不存在第二份计划</b>——这张表是唯一的一份，按它走就行，不用自己排。</p>
+  <p>如果只想快速看懂结构、不碰代码：08 篇第 1–5 节 → 00 篇手推 → 02 篇 → 04 篇 → 06 篇，两天能过完。
+     想让这些数字变成手上的能力，就按 15 节走，一步别跳。</p>
 
   <h2 class="sec">先看全景：一条数据流，五个部件</h2>
   <p>不要按论文目录读。按<b>数据流</b>读：一个 batch 的 token id 进来，先变成向量，加上位置信息，
@@ -791,6 +756,7 @@ def main():
         ("01", "实测"): fig_scale(),
         ("02", "1. 完整维度账本"): fig_head(),
         ("03", "2. 正弦编码的定义"): fig_pe(),
+        ("08", "3. 整体架构"): fig_overview(),
         ("04", "3. Pre-LN 与 Post-LN"): fig_ln(),
         ("04", "实测：残差流方差"): fig_var(),
         ("05", "2. 三种掩码"): fig_mask(),
@@ -805,7 +771,7 @@ def main():
         body = parse(md, num, figs, toc)
         chapters.append("<article class='chapter' id='ch%s'>%s</article>" % (num, body))
 
-    nav = ["<div class='brand'>Transformer 通读<b>八篇 + 一套实现</b></div>",
+    nav = ["<div class='brand'>Transformer 通读<b>九篇 + 一套实现</b></div>",
            "<a class='lv1' href='#start'>从这里开始</a>",
            "<a class='lv1' href='#order'>学习顺序</a>"]
     cur = None

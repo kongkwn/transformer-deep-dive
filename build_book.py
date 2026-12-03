@@ -652,6 +652,38 @@ python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code>
     </div>
   </div>
 
+  <h2 class="sec" id="order">学习顺序：九步，每步都有能验收的产物</h2>
+  <p>上面三条路径是<b>按目标分的</b>，这里是<b>按先后分的</b>。顺序不能换：第 1 步给你一个参照物，
+     第 2 步给你一次亲手算，第 3 步解释为什么，第 4 步管形状，第 5、6 步是两个补丁，
+     第 7 步把训练和推理分开，第 8 步看别人的坑，第 9 步才是出口（它不依赖前面任何一步）。</p>
+
+  <table class="order">
+    <thead><tr><th>顺序</th><th>读什么 / 做什么</th><th>花多久</th><th>做完的标志</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>跑三条命令，不读任何文字</td><td>10 分钟</td>
+          <td><code>check_grad.py</code> 打出 9 个 OK，你有了一个基准物</td></tr>
+      <tr><td>2</td><td><a href="#ch00">00 手推一遍注意力</a></td><td>40 分钟</td>
+          <td>合上讲义能算出 <code>A[0][2]=0.576</code>，并解释为什么 <code>A[2][0]=0.074</code></td></tr>
+      <tr><td>3</td><td><a href="#ch01">01 注意力的数学</a></td><td>40 分钟</td>
+          <td>能自己推出「q·k 的方差是 d_k」，所以必须除 √d_k</td></tr>
+      <tr><td>4</td><td><a href="#ch02">02 多头与维度账本</a></td><td>40 分钟</td>
+          <td>能徒手画出 <code>(B,n,d) → (B,h,n,d/h) → (B,n,d)</code> 两次 transpose</td></tr>
+      <tr><td>5</td><td><a href="#ch03">03 位置编码</a></td><td>30 分钟</td>
+          <td>能解释消融实验里六个输入为什么全输出 <code>defba</code></td></tr>
+      <tr><td>6</td><td><a href="#ch04">04 残差与层归一化</a></td><td>40 分钟</td>
+          <td>能画出 Pre-LN / Post-LN，并说出恒等项被谁乘了雅可比</td></tr>
+      <tr><td>7</td><td><a href="#ch05">05 掩码与解码器</a></td><td>30 分钟</td>
+          <td>能说清 <code>-inf</code> 和 <code>0</code> 的差别，以及 <code>nan</code> 从哪冒出来</td></tr>
+      <tr><td>8</td><td><a href="#ch06">06 踩坑清单</a></td><td>20 分钟</td>
+          <td>能在这份代码里指出每个 bug 的原始行号</td></tr>
+      <tr><td>9</td><td><a href="#ch07">07 大模型技术路线</a>（可最后读，也可先读）</td><td>20 分钟 × 3 次</td>
+          <td>能说出四家各自「最不一样」的那一个旋钮</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>如果只有三天</b>：第一天做 1–4 步（拿到基准物 + 手推 + 形状），第二天做 5–7 步并开始自己写 200 行，
+     第三天写完后跑 <code>check_grad.py</code> 对齐，再做三个消融，最后用第 9 步收尾。</p>
+
   <h2 class="sec">先看全景：一条数据流，五个部件</h2>
   <p>不要按论文目录读。按<b>数据流</b>读：一个 batch 的 token id 进来，先变成向量，加上位置信息，
      过 N 层编码器；解码器每层看自己、再看编码器，最后投影到词表。整条链上只有两处做了「跨位置的信息交换」：
@@ -719,6 +751,9 @@ blockquote p { margin:4px 0; }
 .tw { overflow-x:auto; margin:16px 0; }
 table { border-collapse:collapse; width:100%; font-size:13.6px; }
 th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+table.order th { background:#f6f8fb; font-weight:600; white-space:nowrap; }
+table.order td:first-child { text-align:center; color:var(--acc); font-weight:600; width:40px; }
+table.order td:nth-child(3) { white-space:nowrap; color:var(--mut); }
 td:first-child { white-space:nowrap; }
 th { background:#f4f7fa; font-weight:600; }
 tbody tr:nth-child(even) { background:#fbfcfd; }
@@ -771,7 +806,8 @@ def main():
         chapters.append("<article class='chapter' id='ch%s'>%s</article>" % (num, body))
 
     nav = ["<div class='brand'>Transformer 通读<b>八篇 + 一套实现</b></div>",
-           "<a class='lv1' href='#start'>从这里开始</a>"]
+           "<a class='lv1' href='#start'>从这里开始</a>",
+           "<a class='lv1' href='#order'>学习顺序</a>"]
     cur = None
     for lvl, t, hid in toc:
         if lvl == 1:

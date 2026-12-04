@@ -23,6 +23,7 @@ DOCS = [
     ("05", "掩码与解码器"),
     ("06", "踩坑清单"),
     ("07", "大模型路线"),
+    ("09", "前史"),
 ]
 
 INK = "#1f2933"
@@ -620,6 +621,48 @@ def parse(md, doc_id, figs, toc):
     return "\n".join(out)
 
 
+
+def fig_seq():
+    b = []
+    xs = [120 + 80 * i for i in range(7)]
+
+    def nodes(y):
+        s = ""
+        for i, x in enumerate(xs):
+            s += ('<circle cx="%g" cy="%g" r="13" fill="#ffffff" stroke="%s" stroke-width="1.2"/>'
+                  % (x, y, LINE))
+            s += ('<text x="%g" y="%g" text-anchor="middle" font-size="11.5" fill="%s">%d</text>'
+                  % (x, y + 4, INK, i + 1))
+        return s
+
+    def brace(x1, x2, y, d=-8, col=LINE):
+        return ('<path d="M %g %g V %g H %g V %g" fill="none" stroke="%s" stroke-width="1.3"/>'
+                % (x1, y, y + d, x2, y, col))
+
+    b.append(txt(60, 26, "CNN：固定窗口，逐层扩大", 12.5, INK, "start", "600"))
+    b.append(nodes(88))
+    for k, i in enumerate((0, 2, 4)):
+        b.append(brace(xs[i], xs[i + 2], 66 - 10 * k, -8, BLU))
+    b.append(txt(60, 120, "k=3 时一层跨 2 步，感受野 2L+1：看到第 7 个位置要叠 3 层",
+                 11.5, MUT, "start"))
+
+    b.append(txt(60, 160, "RNN：一个状态逐个传", 12.5, INK, "start", "600"))
+    b.append(nodes(200))
+    for i in range(6):
+        b.append(arr(xs[i] + 14, 200, xs[i + 1] - 15, 200, AMB, width=1.3))
+    b.append(txt(60, 232, "7 个位置 = 6 跳；梯度回传要连乘 6 次，1000 步就是连乘 1000 次",
+                 11.5, MUT, "start"))
+
+    b.append(txt(60, 272, "注意力：一次看到全部", 12.5, INK, "start", "600"))
+    b.append(nodes(312))
+    b.append(brace(xs[0], xs[6], 326, 10, GRN))
+    b.append(txt(60, 364, "位置 7 生成时直接连到位置 1，1 跳；任意两点都是 1 跳",
+                 11.5, MUT, "start"))
+
+    return fig("三种连接方式，决定「信息要走几跳」。跳数越少，长程依赖越容易学。",
+               "".join(b), 800, 386)
+
+
 # ----------------------------------------------------------------------------- 开篇
 
 START_HTML = """
@@ -642,17 +685,47 @@ python train_tiny.py      # 7 秒训完，看 loss 从 2.54 掉到 0.0016</code>
   </div>
 
   <h2 class="sec" id="order">学习顺序：只有一张表</h2>
-  <p>全书九篇，顺序就是篇序：<b>08 → 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07</b>。
-     本篇是总纲，先把地图拿到手；00 篇开始动手算。</p>
+  <p>全书十篇，顺序就是篇序：<b>08 → 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07</b>，
+     最后是 09 前史（讲 CNN → RNN → LSTM → GRU → Transformer 各自解决了什么、代价是什么，
+     不依赖前面任何一篇，随时可读）。本篇是总纲，先把地图拿到手；00 篇开始动手算。</p>
   <p>每天读哪篇、跑哪个脚本、怎么验收，全部写在第 08 篇<b>第 15 节</b>的那张 21 天表里。
      <b>不存在第二份计划</b>——这张表是唯一的一份，按它走就行，不用自己排。</p>
   <p>如果只想快速看懂结构、不碰代码：08 篇第 1–5 节 → 00 篇手推 → 02 篇 → 04 篇 → 06 篇，两天能过完。
      想让这些数字变成手上的能力，就按 15 节走，一步别跳。</p>
 
-  <h2 class="sec">先看全景：一条数据流，五个部件</h2>
-  <p>不要按论文目录读。按<b>数据流</b>读：一个 batch 的 token id 进来，先变成向量，加上位置信息，
-     过 N 层编码器；解码器每层看自己、再看编码器，最后投影到词表。整条链上只有两处做了「跨位置的信息交换」：
-     自注意力和交叉注意力。其余全是逐位置的计算。</p>
+  <h2 class="sec">先看全景：一个 batch 在模型里走一遍</h2>
+  <p>先说读法：<b>别按论文的目录顺序读</b>（先讲整体结构、再讲注意力、再讲位置编码），
+     而是跟着<b>一批数据被处理的先后顺序</b>读。整条路径只有五步，每步只做一件事，
+     形状也只变一次。下面这张表就是那五步：第一遍只读第二、三列（做了什么、形状怎么变），
+     最右一列是读代码时回来查名字用的。</p>
+
+  <table class="flow">
+    <thead><tr><th>步</th><th>这一步做了什么</th><th>形状怎么变</th><th>对应部件</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>一句话被切成 n 个 token，每个 token 换成词表里的<b>整数编号</b>；B 句话一起送进来</td>
+          <td><code>(B, n)</code> 整数</td><td>分词 + 词表</td></tr>
+      <tr><td>2</td><td>每个编号去嵌入表里取出一行 <code>d</code> 维向量，整数变成小数</td>
+          <td><code>(B, n, d)</code></td><td>Embedding</td></tr>
+      <tr><td>3</td><td>给每个位置加一个只和位置有关的向量，否则模型分不清「猫追老鼠」和「老鼠追猫」</td>
+          <td>不变 <code>(B, n, d)</code></td><td>位置编码</td></tr>
+      <tr><td>4</td><td>过 N 层编码器。每层两步：先让 n 个位置<b>互相看一眼</b>（自注意力），再对每个位置<b>各自</b>做一次小网络（FFN）</td>
+          <td>不变 <code>(B, n, d)</code></td><td>编码器 × N</td></tr>
+      <tr><td>5</td><td>过 N 层解码器，每层三步：看自己已经生成的部分（掩码自注意力）→ 去编码器输出里查（交叉注意力）→ FFN；
+          最后接一个线性层 + softmax，得到每个位置上「下一个词是词表里每个词」的概率</td>
+          <td><code>(B, m)</code> → <code>(B, m, V)</code></td><td>解码器 × N + 输出层</td></tr>
+    </tbody>
+  </table>
+
+  <p>上面这段流程里最容易被术语挡住的是最后一句「只有两处做了跨位置的信息交换」。它的白话版是：</p>
+  <ul>
+    <li>序列里每个位置本来各算各的。位置 3 算出来的向量，正常情况下和位置 5 的内容毫无关系。</li>
+    <li><b>自注意力</b>是第一个例外：它让同一句话里的位置互相看，位置 3 的结果会掺进位置 5 的信息。</li>
+    <li><b>交叉注意力</b>是第二个例外：它让解码器的位置去看编码器的输出，也就是「输出第 3 个词时，回头查源句子的哪几个词」。</li>
+    <li>除此之外的部件——FFN、LayerNorm、残差相加、最后的线性层——<b>都是逐位置单独算的</b>：
+        把位置 3 的向量单独拿出来，照样能算出结果，不需要知道位置 4 是什么。</li>
+  </ul>
+  <p>所以「读懂 Transformer」其实可以压缩成两个问题：<b>位置之间怎么交换信息</b>（注意力），
+     <b>每个位置自己怎么加工</b>（FFN + 归一化）。剩下的都是围绕这两件事的工程细节。</p>
   <FIGURE_OVERVIEW>
   <p>这张图里，真正需要你记住的只有三条线：编码器内部是<b>自注意力 → FFN</b>；解码器多一条<b>交叉注意力</b>，
      它的 Q 来自解码器自己、K/V 来自编码器；解码器的自注意力被<b>掩码</b>遮掉右侧，因为训练时不能看未来。</p>
@@ -719,6 +792,10 @@ th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertic
 table.order th { background:#f6f8fb; font-weight:600; white-space:nowrap; }
 table.order td:first-child { text-align:center; color:var(--acc); font-weight:600; width:40px; }
 table.order td:nth-child(3) { white-space:nowrap; color:var(--mut); }
+table.flow th { background:#f6f8fb; font-weight:600; white-space:nowrap; }
+table.flow td:first-child { text-align:center; color:var(--acc); font-weight:600; width:34px; }
+table.flow td:nth-child(3) { white-space:nowrap; }
+table.flow td:nth-child(4) { white-space:nowrap; color:var(--mut); }
 td:first-child { white-space:nowrap; }
 th { background:#f4f7fa; font-weight:600; }
 tbody tr:nth-child(even) { background:#fbfcfd; }
@@ -761,6 +838,7 @@ def main():
         ("04", "实测：残差流方差"): fig_var(),
         ("05", "2. 三种掩码"): fig_mask(),
         ("07", "2. 时间线：三代人的三个问题"): fig_eras(),
+        ("09", "1. 三个问题，一条主线"): fig_seq(),
     }
 
     toc = []

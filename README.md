@@ -1,6 +1,6 @@
 # Transformer 精读：从公式到能跑的代码
 
-> **先打开 `book.html`**（双击即可，单文件、离线可看）。八篇讲义 + 十一张图 + 全部推导在同一页里，
+> **先打开 `book.html`**（双击即可，单文件、离线可看）。十篇讲义 + 十三张图 + 全部推导在同一页里，
 > 顶部写了「第一个 10 分钟做什么」。下面的 markdown 是它的源文件，`book.html` 由 `build_book.py` 汇编生成。
 
 这份材料不是"图解 Transformer"的又一次复述。它只做一件事：**把每个设计选择为什么成立，推到能自己验证的程度**。
@@ -25,8 +25,9 @@
 5. [掩码与解码器](docs/05-掩码与解码器.md) — -inf 与 0 的区别、NaN 陷阱、label shift
 6. [踩坑清单](docs/06-踩坑清单.md) — 五个真实的 bug，三个不报错
 7. [大模型技术路线](docs/07-大模型路线.md) — GPT / LLaMA / GLM / Qwen 的五旋钮对照与三代演进
+8. [前史：CNN → RNN → LSTM → GRU → Transformer](docs/09-前史.md) — 每代解决了什么、代价是什么，含长程保真度实测
 
-`book.html` 是上面八篇的合订版（含图），改了 markdown 后执行 `python build_book.py` 重新生成。
+`book.html` 是上面十篇的合订版（含图），改了 markdown 后执行 `python build_book.py` 重新生成。
 
 ## 学习顺序（按这个走，别按论文目录读）
 
@@ -57,6 +58,9 @@ python check_grad.py
 
 # 2. 数值实验：注意力矩阵、掩码、缩放的必要性
 python demo_attention.py
+
+# 2.5 序列模型对比：RNN / GRU / LSTM 的长程保真度
+python exp_seq.py
 
 # 3. 深度实验：Pre-LN 的残差流方差如何随层数增长
 python exp_depth.py
